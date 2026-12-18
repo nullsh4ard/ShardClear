@@ -3,23 +3,29 @@ import { listen } from "@tauri-apps/api/event";
 import {
   cancelScan,
   cleanItems,
+  emptyOsTrash,
   getDrives,
   getExclusions,
+  getPersistedStats,
   getSystemInfo,
+  getTrashInfo,
   isTauri,
   onScanProgress,
   pickFolderDialog,
   revealInExplorer,
   runSmartScan,
   scanApps,
+  scanDevJunk,
   scanDuplicates,
   scanJunk,
   scanLargeFiles,
   scanPhotos,
+  scanStorageMap,
   setExclusions as saveExclusions,
   uninstallApp,
 } from "./api/tauri";
 import { CleanModal } from "./components/CleanModal";
+import { CommandPalette } from "./components/CommandPalette";
 import { DriveBar } from "./components/DriveBar";
 import { SelectionDock } from "./components/SelectionDock";
 import { SettingsModal } from "./components/SettingsModal";
@@ -28,23 +34,30 @@ import { Titlebar } from "./components/Titlebar";
 import { translations, type Language, type ThemeMode } from "./i18n";
 import type {
   CleanReport,
+  DevProjectArtifact,
   DriveInfo,
   DuplicateScanResult,
   InstalledApp,
   JunkCategory,
   LargeFileItem,
   NavTab,
+  PersistedState,
   PhotoScanResult,
   ScanProgressEvent,
+  SmartProfile,
   SmartScanSummary,
+  StorageNode,
   SystemSummary,
+  TrashInfo,
 } from "./types";
 import { AppsView } from "./views/AppsView";
+import { DevJunkView } from "./views/DevJunkView";
 import { DuplicatesView } from "./views/DuplicatesView";
 import { JunkView } from "./views/JunkView";
 import { LargeFilesView } from "./views/LargeFilesView";
 import { OverviewView } from "./views/OverviewView";
 import { PhotosView } from "./views/PhotosView";
+import { StorageMapView } from "./views/StorageMapView";
 
 export function App() {
   const [lang, setLang] = useState<Language>(
@@ -53,6 +66,7 @@ export function App() {
   const [themeMode, setThemeMode] = useState<ThemeMode>(
     () => (localStorage.getItem("shardclear_theme") as ThemeMode) || "light"
   );
+  const [smartProfile, setSmartProfile] = useState<SmartProfile>("balanced");
   const [permanentDefault, setPermanentDefault] = useState<boolean>(false);
   const [permanentClean, setPermanentClean] = useState<boolean>(false);
 
@@ -61,6 +75,16 @@ export function App() {
   const [systemInfo, setSystemInfo] = useState<SystemSummary | null>(null);
   const [selectedTarget, setSelectedTarget] = useState<string>("");
   const [exclusions, setExclusionsState] = useState<string[]>([]);
+  const [persistedStats, setPersistedStats] = useState<PersistedState>({
+    exclusions: [],
+    history: [],
+    lifetimeFreedBytes: 0,
+  });
+  const [trashInfo, setTrashInfo] = useState<TrashInfo>({
+    sizeBytes: 0,
+    itemCount: 0,
+    supported: true,
+  });
 
   const [isScanning, setIsScanning] = useState(false);
   const [scanProgress, setScanProgress] = useState<ScanProgressEvent | null>(null);
@@ -70,6 +94,8 @@ export function App() {
   const [largeFiles, setLargeFiles] = useState<LargeFileItem[] | null>(null);
   const [photos, setPhotos] = useState<PhotoScanResult | null>(null);
   const [duplicates, setDuplicates] = useState<DuplicateScanResult | null>(null);
+  const [devArtifacts, setDevArtifacts] = useState<DevProjectArtifact[] | null>(null);
+  const [storageMap, setStorageMap] = useState<StorageNode | null>(null);
   const [apps, setApps] = useState<InstalledApp[] | null>(null);
 
   const [selectedPaths, setSelectedPaths] = useState<Set<string>>(new Set());
@@ -82,12 +108,13 @@ export function App() {
   const [overrideCleanPaths, setOverrideCleanPaths] = useState<string[] | null>(null);
 
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [spotlightOpen, setSpotlightOpen] = useState(false);
 
   const t = translations[lang];
-  const isMac = (systemInfo?.osName || "").toLowerCase().includes("darwin") ||
+  const isMac =
+    (systemInfo?.osName || "").toLowerCase().includes("darwin") ||
     (systemInfo?.osName || "").toLowerCase().includes("mac");
 
-  // Apply Light / Dark / Auto Liquid Glass Theme
   useEffect(() => {
     localStorage.setItem("shardclear_theme", themeMode);
     const apply = (resolved: "light" | "dark") => {
@@ -109,9 +136,33 @@ export function App() {
     localStorage.setItem("shardclear_lang", lang);
   }, [lang]);
 
-  const refreshDrives = useCallback(async () => {
-    const list = await getDrives();
+  // Global keyboard shortcuts: Ctrl/Cmd+K (Spotlight), Ctrl/Cmd+D (Light/Dark), Esc
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setSpotlightOpen((prev) => !prev);
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "d") {
+        e.preventDefault();
+        setThemeMode((prev) => (prev === "dark" ? "light" : "dark"));
+      } else if (e.key === "Escape") {
+        setSpotlightOpen(false);
+        setSettingsOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  const refreshSystemSnapshot = useCallback(async () => {
+    const [list, trash, stats] = await Promise.all([
+      getDrives(),
+      getTrashInfo(),
+      getPersistedStats(),
+    ]);
     setDrives(list);
+    setTrashInfo(trash);
+    setPersistedStats(stats);
     setSelectedTarget((prev) => {
       if (prev) return prev;
       return list[0]?.mountPoint || "";
@@ -119,10 +170,10 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    refreshDrives();
+    refreshSystemSnapshot();
     getSystemInfo().then(setSystemInfo);
     getExclusions().then(setExclusionsState);
-  }, [refreshDrives]);
+  }, [refreshSystemSnapshot]);
 
   useEffect(() => {
     let unlistenScan: (() => void) | undefined;
@@ -147,7 +198,6 @@ export function App() {
     };
   }, []);
 
-  // Build path -> size map so SelectionDock always displays exact total bytes
   const pathSizeMap = useMemo(() => {
     const map = new Map<string, number>();
     junkCategories?.forEach((c) => c.items.forEach((i) => map.set(i.path, i.sizeBytes)));
@@ -156,8 +206,17 @@ export function App() {
     photos?.screenshots.forEach((i) => map.set(i.path, i.sizeBytes));
     photos?.heavyMedia.forEach((i) => map.set(i.path, i.sizeBytes));
     duplicates?.groups.forEach((g) => g.items.forEach((i) => map.set(i.path, i.sizeBytes)));
+    devArtifacts?.forEach((d) => map.set(d.artifactPath, d.sizeBytes));
+
+    const walkTree = (node: StorageNode | null) => {
+      if (!node) return;
+      map.set(node.path, node.sizeBytes);
+      node.children.forEach(walkTree);
+    };
+    walkTree(storageMap);
+
     return map;
-  }, [junkCategories, largeFiles, photos, duplicates]);
+  }, [junkCategories, largeFiles, photos, duplicates, devArtifacts, storageMap]);
 
   const effectivePaths = useMemo(
     () => overrideCleanPaths ?? Array.from(selectedPaths),
@@ -186,30 +245,54 @@ export function App() {
       j: JunkCategory[] | null,
       l: LargeFileItem[] | null,
       p: PhotoScanResult | null,
-      d: DuplicateScanResult | null
+      d: DuplicateScanResult | null,
+      dev: DevProjectArtifact[] | null,
+      profile: SmartProfile = smartProfile
     ) => {
       const next = new Set<string>();
-      j?.forEach((cat) =>
+      j?.forEach((cat) => {
+        const allowCat = profile === "deep" ? true : cat.risk === "safe";
         cat.items.forEach((i) => {
-          if (i.smartSelected) next.add(i.path);
-        })
-      );
-      l?.forEach((f) => {
-        if (f.smartSelected) next.add(f.path);
+          if (i.smartSelected || (allowCat && profile === "deep")) {
+            next.add(i.path);
+          }
+        });
       });
+
+      if (profile !== "conservative") {
+        l?.forEach((f) => {
+          if (f.smartSelected || (profile === "deep" && f.smartScore >= 65)) {
+            next.add(f.path);
+          }
+        });
+      }
+
       p?.clusters.forEach((cl) =>
         cl.items.forEach((i) => {
           if (i.smartSelected) next.add(i.path);
         })
       );
+      if (profile === "deep") {
+        p?.screenshots.forEach((s) => next.add(s.path));
+      }
+
       d?.groups.forEach((g) =>
         g.items.forEach((i) => {
           if (i.smartSelected) next.add(i.path);
         })
       );
+
+      if (profile !== "conservative") {
+        dev?.forEach((art) => {
+          if (art.smartSelected || (profile === "deep" && art.inactiveDays >= 7)) {
+            next.add(art.artifactPath);
+          }
+        });
+      }
+
       setSelectedPaths(next);
     },
-    []
+    [smartProfile]
   );
 
   const handleSmartScan = async () => {
@@ -229,9 +312,22 @@ export function App() {
       setLargeFiles(res.largeFiles);
       setPhotos(res.photos);
       setDuplicates(res.duplicates);
-      applySmartSelection(res.junkCategories, res.largeFiles, res.photos, res.duplicates);
-      const appList = await scanApps();
+      setDevArtifacts(res.devArtifacts);
+      setTrashInfo(res.trashInfo);
+      applySmartSelection(
+        res.junkCategories,
+        res.largeFiles,
+        res.photos,
+        res.duplicates,
+        res.devArtifacts,
+        smartProfile
+      );
+      const [appList, mapTree] = await Promise.all([
+        scanApps(),
+        scanStorageMap(selectedTarget, 2),
+      ]);
       setApps(appList);
+      setStorageMap(mapTree);
     } finally {
       setIsScanning(false);
     }
@@ -242,23 +338,31 @@ export function App() {
     setIsScanning(true);
     try {
       if (tab === "junk") {
-        const res = await scanJunk();
-        setJunkCategories(res);
+        setJunkCategories(await scanJunk());
       } else if (tab === "large" && selectedTarget) {
-        const res = await scanLargeFiles(selectedTarget, 25);
-        setLargeFiles(res);
+        setLargeFiles(await scanLargeFiles(selectedTarget, 25));
       } else if (tab === "photos" && selectedTarget) {
-        const res = await scanPhotos(selectedTarget);
-        setPhotos(res);
+        setPhotos(await scanPhotos(selectedTarget));
       } else if (tab === "duplicates" && selectedTarget) {
-        const res = await scanDuplicates(selectedTarget, 5);
-        setDuplicates(res);
+        setDuplicates(await scanDuplicates(selectedTarget, 5));
+      } else if (tab === "dev" && selectedTarget) {
+        setDevArtifacts(await scanDevJunk(selectedTarget));
+      } else if (tab === "map" && selectedTarget) {
+        setStorageMap(await scanStorageMap(selectedTarget, 2));
       } else if (tab === "apps") {
-        const res = await scanApps();
-        setApps(res);
+        setApps(await scanApps());
       }
     } finally {
       setIsScanning(false);
+    }
+  };
+
+  const handleEmptyTrash = async () => {
+    try {
+      await emptyOsTrash();
+      await refreshSystemSnapshot();
+    } catch (err) {
+      console.error(err);
     }
   };
 
@@ -295,10 +399,9 @@ export function App() {
   const executeClean = async () => {
     setIsCleaning(true);
     try {
-      const report = await cleanItems(effectivePaths, permanentClean);
+      const report = await cleanItems(effectivePaths, permanentClean, selectedTarget);
       setCleanReport(report);
 
-      // Remove cleaned paths from local state immediately
       const removedSet = new Set(
         effectivePaths.filter((p) => !report.failed.some((f) => f.path === p))
       );
@@ -328,6 +431,10 @@ export function App() {
         setLargeFiles(largeFiles.filter((f) => !removedSet.has(f.path)));
       }
 
+      if (devArtifacts) {
+        setDevArtifacts(devArtifacts.filter((d) => !removedSet.has(d.artifactPath)));
+      }
+
       if (photos) {
         setPhotos({
           ...photos,
@@ -354,7 +461,7 @@ export function App() {
         });
       }
 
-      await refreshDrives();
+      await refreshSystemSnapshot();
     } finally {
       setIsCleaning(false);
     }
@@ -383,6 +490,10 @@ export function App() {
   };
 
   const activeDrive = drives.find((d) => d.mountPoint === selectedTarget);
+  const totalSelectedBytes = Array.from(selectedPaths).reduce(
+    (s, p) => s + (pathSizeMap.get(p) ?? 0),
+    0
+  );
 
   const navTitleMap: Record<NavTab, string> = {
     overview: t.navOverview,
@@ -390,6 +501,8 @@ export function App() {
     large: t.navLargeFiles,
     photos: t.navPhotos,
     duplicates: t.navDuplicates,
+    dev: t.navDev,
+    map: t.navMap,
     apps: t.navApps,
   };
 
@@ -398,6 +511,7 @@ export function App() {
     large: largeFiles?.filter((f) => f.smartSelected).reduce((s, f) => s + f.sizeBytes, 0),
     photos: photos?.smartSelectedBytes,
     duplicates: duplicates?.totalWastedBytes,
+    dev: devArtifacts?.reduce((s, d) => s + d.sizeBytes, 0),
     apps: apps?.reduce((s, a) => s + a.cacheSizeBytes, 0),
   };
 
@@ -418,6 +532,8 @@ export function App() {
 
       <div
         style={{
+          position: "relative",
+          zIndex: 2,
           flex: 1,
           minWidth: 0,
           display: "flex",
@@ -428,6 +544,8 @@ export function App() {
         <Titlebar
           activeTarget={selectedTarget}
           sectionTitle={navTitleMap[activeTab]}
+          spotlightLabel={t.spotlightTrigger}
+          onOpenSpotlight={() => setSpotlightOpen(true)}
           isMac={isMac}
         />
 
@@ -435,13 +553,14 @@ export function App() {
           className="scroll-area"
           style={{
             flex: 1,
-            padding: "8px 24px 104px",
+            padding: "68px 22px 108px",
           }}
         >
           {activeTab !== "apps" && (
             <DriveBar
               drives={drives}
               selectedTarget={selectedTarget}
+              selectedBytes={totalSelectedBytes}
               onSelectTarget={setSelectedTarget}
               onPickFolder={handlePickFolder}
               t={t}
@@ -455,10 +574,22 @@ export function App() {
               isScanning={isScanning}
               progress={scanProgress}
               summary={summary}
+              smartProfile={smartProfile}
+              onChangeProfile={setSmartProfile}
+              trashInfo={trashInfo}
+              onEmptyTrash={handleEmptyTrash}
+              persistedStats={persistedStats}
               onStartScan={handleSmartScan}
               onStopScan={() => cancelScan()}
-              onSelectSmart={() =>
-                applySmartSelection(junkCategories, largeFiles, photos, duplicates)
+              onSelectSmart={(prof) =>
+                applySmartSelection(
+                  junkCategories,
+                  largeFiles,
+                  photos,
+                  duplicates,
+                  devArtifacts,
+                  prof ?? smartProfile
+                )
               }
               onNavigate={setActiveTab}
               t={t}
@@ -560,6 +691,40 @@ export function App() {
             />
           )}
 
+          {activeTab === "dev" && (
+            <DevJunkView
+              artifacts={devArtifacts}
+              isScanning={isScanning}
+              selectedPaths={selectedPaths}
+              onTogglePath={togglePath}
+              onSelectSmart={() => {
+                if (!devArtifacts) return;
+                setSelectedPaths((prev) => {
+                  const next = new Set(prev);
+                  devArtifacts.forEach((d) => {
+                    if (d.smartSelected) next.add(d.artifactPath);
+                  });
+                  return next;
+                });
+              }}
+              onRescan={() => handleRescanSection("dev")}
+              onReveal={(p) => revealInExplorer(p)}
+              t={t}
+            />
+          )}
+
+          {activeTab === "map" && (
+            <StorageMapView
+              rootNode={storageMap}
+              isScanning={isScanning}
+              selectedPaths={selectedPaths}
+              onTogglePath={togglePath}
+              onRescan={() => handleRescanSection("map")}
+              onReveal={(p) => revealInExplorer(p)}
+              t={t}
+            />
+          )}
+
           {activeTab === "apps" && (
             <AppsView
               apps={apps}
@@ -581,9 +746,7 @@ export function App() {
 
       <SelectionDock
         selectedCount={selectedPaths.size}
-        selectedBytes={
-          Array.from(selectedPaths).reduce((s, p) => s + (pathSizeMap.get(p) ?? 0), 0)
-        }
+        selectedBytes={totalSelectedBytes}
         permanent={permanentClean}
         onTogglePermanent={setPermanentClean}
         onClear={() => setSelectedPaths(new Set())}
@@ -625,6 +788,20 @@ export function App() {
         exclusions={exclusions}
         onAddExclusion={handleAddExclusion}
         onRemoveExclusion={handleRemoveExclusion}
+      />
+
+      <CommandPalette
+        open={spotlightOpen}
+        onClose={() => setSpotlightOpen(false)}
+        onNavigate={setActiveTab}
+        onStartSmartScan={handleSmartScan}
+        onToggleTheme={() => setThemeMode((p) => (p === "dark" ? "light" : "dark"))}
+        onEmptyTrash={handleEmptyTrash}
+        onOpenSettings={() => setSettingsOpen(true)}
+        onRevealFile={(p) => revealInExplorer(p)}
+        largeFiles={largeFiles}
+        apps={apps}
+        t={t}
       />
     </div>
   );

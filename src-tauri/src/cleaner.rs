@@ -6,7 +6,7 @@ use std::time::Instant;
 use tauri::{AppHandle, Emitter};
 use walkdir::WalkDir;
 
-use crate::models::{CleanFailure, CleanReport};
+use crate::models::{CleanFailure, CleanReport, TrashInfo};
 use crate::safety::is_path_protected;
 
 pub fn dir_or_file_size(path: &Path) -> u64 {
@@ -104,6 +104,151 @@ pub fn execute_cleanup(
     }
 }
 
+#[cfg(windows)]
+mod win_trash {
+    use std::ffi::c_void;
+
+    #[repr(C)]
+    pub struct ShQueryRbInfo {
+        pub cb_size: u32,
+        pub i64_size: i64,
+        pub i64_num_items: i64,
+    }
+
+    #[link(name = "shell32")]
+    extern "system" {
+        pub fn SHQueryRecycleBinW(psz_root_path: *const u16, p_sh_query_rb_info: *mut ShQueryRbInfo) -> i32;
+        pub fn SHEmptyRecycleBinW(hwnd: *mut c_void, psz_root_path: *const u16, dw_flags: u32) -> i32;
+    }
+}
+
+pub fn get_trash_info() -> TrashInfo {
+    #[cfg(windows)]
+    {
+        let mut info = win_trash::ShQueryRbInfo {
+            cb_size: std::mem::size_of::<win_trash::ShQueryRbInfo>() as u32,
+            i64_size: 0,
+            i64_num_items: 0,
+        };
+        let hr = unsafe { win_trash::SHQueryRecycleBinW(std::ptr::null(), &mut info) };
+        if hr >= 0 {
+            return TrashInfo {
+                size_bytes: info.i64_size.max(0) as u64,
+                item_count: info.i64_num_items.max(0) as u64,
+                supported: true,
+            };
+        }
+        return TrashInfo {
+            size_bytes: 0,
+            item_count: 0,
+            supported: true,
+        };
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(home) = dirs::home_dir() {
+            let trash_dir = home.join(".Trash");
+            if trash_dir.exists() {
+                let mut total = 0u64;
+                let mut count = 0u64;
+                if let Ok(rd) = fs::read_dir(&trash_dir) {
+                    for entry in rd.flatten() {
+                        total = total.saturating_add(dir_or_file_size(&entry.path()));
+                        count += 1;
+                    }
+                }
+                return TrashInfo {
+                    size_bytes: total,
+                    item_count: count,
+                    supported: true,
+                };
+            }
+        }
+        TrashInfo::default()
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        if let Some(home) = dirs::home_dir() {
+            let trash_files = home.join(".local/share/Trash/files");
+            if trash_files.exists() {
+                let mut total = 0u64;
+                let mut count = 0u64;
+                if let Ok(rd) = fs::read_dir(&trash_files) {
+                    for entry in rd.flatten() {
+                        total = total.saturating_add(dir_or_file_size(&entry.path()));
+                        count += 1;
+                    }
+                }
+                return TrashInfo {
+                    size_bytes: total,
+                    item_count: count,
+                    supported: true,
+                };
+            }
+        }
+        TrashInfo::default()
+    }
+}
+
+pub fn empty_os_trash() -> Result<u64, String> {
+    let before = get_trash_info();
+    if before.size_bytes == 0 && before.item_count == 0 {
+        return Ok(0);
+    }
+
+    #[cfg(windows)]
+    {
+        // SHERB_NOCONFIRMATION (0x1) | SHERB_NOPROGRESSUI (0x2) | SHERB_NOSOUND (0x4)
+        let hr = unsafe {
+            win_trash::SHEmptyRecycleBinW(std::ptr::null_mut(), std::ptr::null(), 0x0007)
+        };
+        if hr >= 0 {
+            return Ok(before.size_bytes);
+        }
+        return Err(format!("SHEmptyRecycleBinW failed with HRESULT 0x{:08x}", hr as u32));
+    }
+
+    #[cfg(target_os = "macos")]
+    {
+        if let Some(home) = dirs::home_dir() {
+            let trash_dir = home.join(".Trash");
+            if let Ok(rd) = fs::read_dir(&trash_dir) {
+                for entry in rd.flatten() {
+                    let p = entry.path();
+                    if p.is_dir() {
+                        let _ = fs::remove_dir_all(&p);
+                    } else {
+                        let _ = fs::remove_file(&p);
+                    }
+                }
+            }
+        }
+        return Ok(before.size_bytes);
+    }
+
+    #[cfg(all(unix, not(target_os = "macos")))]
+    {
+        if let Some(home) = dirs::home_dir() {
+            for sub in [".local/share/Trash/files", ".local/share/Trash/info"] {
+                let d = home.join(sub);
+                if let Ok(rd) = fs::read_dir(&d) {
+                    for entry in rd.flatten() {
+                        let p = entry.path();
+                        if p.is_dir() {
+                            let _ = fs::remove_dir_all(&p);
+                        } else {
+                            let _ = fs::remove_file(&p);
+                        }
+                    }
+                }
+            }
+        }
+        Ok(before.size_bytes)
+    }
+}
+
 pub fn reveal_in_file_manager(raw_path: &str) -> Result<(), String> {
     let path = Path::new(raw_path);
     if !path.exists() {
@@ -179,7 +324,6 @@ pub fn launch_app_uninstaller(uninstall_command: &str, _install_location: &str) 
         if cmd.is_empty() {
             return Err("No uninstaller command registered for this application".to_string());
         }
-        // Use cmd /C start "" <uninstall_command> so quoted paths and msiexec strings run cleanly
         Command::new("cmd")
             .args(["/C", "start", "", cmd])
             .spawn()

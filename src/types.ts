@@ -10,6 +10,8 @@ export type FileCategory =
   | "code"
   | "other";
 
+export type SmartProfile = "conservative" | "balanced" | "deep";
+
 export interface DriveInfo {
   id: string;
   name: string;
@@ -127,12 +129,55 @@ export interface InstalledApp {
   platform: string;
 }
 
+export interface StorageNode {
+  name: string;
+  path: string;
+  sizeBytes: number;
+  fileCount: number;
+  isDir: boolean;
+  children: StorageNode[];
+}
+
+export interface DevProjectArtifact {
+  id: string;
+  projectName: string;
+  projectRoot: string;
+  artifactPath: string;
+  artifactKind: string;
+  sizeBytes: number;
+  inactiveDays: number;
+  smartSelected: boolean;
+}
+
+export interface TrashInfo {
+  sizeBytes: number;
+  itemCount: number;
+  supported: boolean;
+}
+
+export interface CleanHistoryEntry {
+  id: string;
+  timestampMs: number;
+  freedBytes: number;
+  removedCount: number;
+  usedTrash: boolean;
+  targetPath: string;
+}
+
+export interface PersistedState {
+  exclusions: string[];
+  history: CleanHistoryEntry[];
+  lifetimeFreedBytes: number;
+}
+
 export interface SmartScanSummary {
   targetPath: string;
   junkCategories: JunkCategory[];
   largeFiles: LargeFileItem[];
   photos: PhotoScanResult;
   duplicates: DuplicateScanResult;
+  devArtifacts: DevProjectArtifact[];
+  trashInfo: TrashInfo;
   appsCacheBytes: number;
   totalReclaimableBytes: number;
   smartSelectedBytes: number;
@@ -173,4 +218,6 @@ export type NavTab =
   | "large"
   | "photos"
   | "duplicates"
+  | "dev"
+  | "map"
   | "apps";

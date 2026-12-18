@@ -1,27 +1,32 @@
-# ShardClear — NullShard
+# ShardClear v2.0 — NullShard
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Built with Rust & Tauri v2](https://img.shields.io/badge/Built%20with-Rust%20%2B%20Tauri%20v2-0071E3.svg)](https://v2.tauri.app/)
+[![Version](https://img.shields.io/badge/Version-2.0.0_Liquid_Glass-0071E3.svg)](#)
+[![Built with Rust & Tauri v2](https://img.shields.io/badge/Built%20with-Rust%20%2B%20Tauri%20v2-1D1D1F.svg)](https://v2.tauri.app/)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20(Intel%20%26%20Apple%20Silicon)%20%7C%20Linux-1D1D1F.svg)](#packaging--installers)
 
-**ShardClear** is an open-source, cross-platform intelligent disk cleaner and storage optimizer from the **NullShard** ecosystem, written in **Rust (Tauri v2)** with an **Apple Liquid Glass** interface (Light alabaster default + Dark obsidian mode, Slovak & English).
+**ShardClear** is an open-source, cross-platform intelligent disk cleaner and storage optimizer from the **NullShard** ecosystem, written in **Rust (Tauri v2)** with a **Full Apple Liquid Glass** interface (Light alabaster default + Obsidian dark mode, Slovak & English).
+
+---
+
+## What's New in v2.0.0 — Full Apple Liquid Glass Edition
+- **Floating Detached Liquid Glass UI** — Detached translucent glass sidebar, scrolling under floating title & Spotlight (`Ctrl+K` / `⌘K`) capsules, optical caustic studio backdrop, cursor-tracked specular glass highlights, and native macOS `hudWindow` vibrancy.
+- **Disk Lens (Visual Storage Map)** — Interactive proportional folder treemap + ranked drill-down explorer to find what consumes your drive space in seconds.
+- **Dev Artifacts Scanner** — Safely detects rebuildable developer build folders (`target` next to `Cargo.toml`, `node_modules` next to `package.json`, `.venv`, `.next`, `DerivedData`) with project inactivity tracking.
+- **3 Smart Select Profiles** — Switch instantaneously between **Conservative**, **Balanced**, and **Deep** pre-selection strategies.
+- **Native Recycle Bin / Trash Inspector** — Inspects system Trash size and empties it safely in one click (`SHQueryRecycleBinW` / `SHEmptyRecycleBinW` on Windows, `~/.Trash` on macOS, XDG Trash on Linux).
+- **Photo Side-by-Side Diff Lightbox** — Compare similar shots directly against the highest-quality recommended photo before deleting.
+- **Persistent History & Exclusions** — Lifetime reclaimed space counter, cleanup history, and protected folder exclusions persisted locally in `<data_local_dir>/NullShard/ShardClear/state.json`.
 
 ---
 
 ## Features
-- **Smart Scan** — One-click analysis across system & browser caches, large dormant files, similar photos, and exact duplicates with intelligent pre-selection of safe items.
+- **Smart Scan** — One-click analysis across system & browser caches, large dormant files, similar photos, exact duplicates, dev builds, and Trash.
 - **System & Cache** — Cleans OS temporary files, browser caches (without touching passwords, bookmarks, or history), GPU shader caches, logs, and package caches.
-- **Large Files** — Size filters (`25 MB+` to `1 GB+`), category filters, and smart risk scoring (flagging forgotten installers, dormant downloads, and diagnostic dumps while protecting personal documents).
-- **Photos & Media** — Detects exact image duplicates (BLAKE3) and visually similar shots via perceptual **dHash**, highlights the highest-resolution copy to keep, and isolates screenshots and heavy videos.
-- **Exact Duplicates (BLAKE3)** — Fast 3-stage pipeline (file size → 8 KB prefix hash → full BLAKE3) that preserves the canonical original.
-- **Applications** — Lists installed apps (Windows Registry, macOS `.app` bundles, Linux `.desktop`), measures per-app caches, and launches native uninstallers.
-- **Safety First** — Hardcoded critical OS path protection, custom folder exclusions, and Trash-first deletion by default.
-
----
-
-## Architecture
-- **Backend (`src-tauri/src/`)**: Rust (`sysinfo`, `walkdir`, `rayon`, `blake3`, `image`, `trash`, `winreg` / `plist`)
-- **Frontend (`src/`)**: React 18, TypeScript, Vite 6, custom Apple Liquid Glass design tokens (`src/styles/liquid-glass.css`)
+- **Large Files** — Size filters (`25 MB+` to `1 GB+`), category filters, and smart risk scoring.
+- **Photos & Media** — Exact BLAKE3 + perceptual **dHash** visual similarity clustering, screenshots, and heavy media.
+- **Exact Duplicates (BLAKE3)** — Fast 3-stage pipeline preserving the canonical original.
+- **Applications** — Installed apps inventory, per-app cache cleaning, and native uninstallers.
 
 ---
 
@@ -42,9 +47,9 @@ cd .. && npm run build
 
 ## Packaging & Installers
 
-- **Windows (NSIS `.exe` / `.msi`)**: `powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1` (Start Menu shortcut, Desktop shortcut, Add/Remove Programs uninstaller)
+- **Windows (NSIS `.exe` / `.msi`)**: `powershell -ExecutionPolicy Bypass -File scripts/build-windows.ps1`
 - **macOS (Intel `x86_64` `.dmg` & Apple Silicon `aarch64` `.dmg`)**: `./scripts/build-macos.sh`
-- **Linux (`.deb`, `.rpm`, `.AppImage`)**: `./scripts/build-linux.sh` (native desktop entry integration)
+- **Linux (`.deb`, `.rpm`, `.AppImage`)**: `./scripts/build-linux.sh`
 
 GitHub Actions in `.github/workflows/release.yml` builds all 4 platform targets automatically on `v*` tags.
 

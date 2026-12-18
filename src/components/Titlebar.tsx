@@ -1,14 +1,22 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Minus, Square, X, HardDrive } from "lucide-react";
+import { Minus, Square, X, HardDrive, Search } from "lucide-react";
 import { isTauri } from "../api/tauri";
 
 interface TitlebarProps {
   activeTarget: string;
   sectionTitle: string;
+  spotlightLabel: string;
+  onOpenSpotlight: () => void;
   isMac: boolean;
 }
 
-export function Titlebar({ activeTarget, sectionTitle, isMac }: TitlebarProps) {
+export function Titlebar({
+  activeTarget,
+  sectionTitle,
+  spotlightLabel,
+  onOpenSpotlight,
+  isMac,
+}: TitlebarProps) {
   const handleMinimize = () => {
     if (isTauri()) getCurrentWindow().minimize();
   };
@@ -23,103 +31,173 @@ export function Titlebar({ activeTarget, sectionTitle, isMac }: TitlebarProps) {
     <header
       data-tauri-drag-region
       style={{
+        position: "absolute",
+        top: 12,
+        left: 20,
+        right: 20,
         height: 44,
         display: "flex",
         alignItems: "center",
         justifyContent: "space-between",
-        padding: isMac ? "0 18px 0 18px" : "0 12px 0 22px",
-        flexShrink: 0,
+        zIndex: 25,
+        pointerEvents: "none",
       }}
     >
       <div
         data-tauri-drag-region
-        style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0 }}
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 10,
+          minWidth: 0,
+          pointerEvents: "auto",
+        }}
       >
-        <span
+        <div
           data-tauri-drag-region
+          className="glass-header-pill"
           style={{
-            fontSize: 13.5,
-            fontWeight: 600,
-            letterSpacing: "-0.01em",
-            color: "var(--text-primary)",
+            padding: "6px 14px",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 10,
           }}
         >
-          {sectionTitle}
-        </span>
-
-        {activeTarget && (
           <span
-            className="glass-pill"
+            data-tauri-drag-region
+            style={{
+              fontSize: 13.5,
+              fontWeight: 650,
+              letterSpacing: "-0.015em",
+              color: "var(--text-primary)",
+            }}
+          >
+            {sectionTitle}
+          </span>
+
+          {activeTarget && (
+            <span
+              style={{
+                display: "inline-flex",
+                alignItems: "center",
+                gap: 5,
+                paddingLeft: 9,
+                borderLeft: "1px solid var(--border-glass)",
+                fontSize: 11.5,
+                color: "var(--text-secondary)",
+                maxWidth: 220,
+                overflow: "hidden",
+                textOverflow: "ellipsis",
+                whiteSpace: "nowrap",
+              }}
+            >
+              <HardDrive size={12} />
+              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
+                {activeTarget}
+              </span>
+            </span>
+          )}
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          gap: 8,
+          pointerEvents: "auto",
+        }}
+      >
+        <button
+          type="button"
+          onClick={onOpenSpotlight}
+          className="glass-header-pill"
+          style={{
+            padding: "6px 12px",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: 8,
+            cursor: "pointer",
+            color: "var(--text-secondary)",
+            fontSize: 12,
+            fontWeight: 500,
+          }}
+        >
+          <Search size={13} />
+          <span>{spotlightLabel}</span>
+          <kbd
+            style={{
+              fontSize: 10.5,
+              padding: "1px 6px",
+              borderRadius: 6,
+              background: "var(--glass-subtle)",
+              border: "1px solid var(--border-glass)",
+              color: "var(--text-tertiary)",
+              fontFamily: "inherit",
+            }}
+          >
+            {isMac ? "⌘K" : "Ctrl K"}
+          </kbd>
+        </button>
+
+        {!isMac && (
+          <div
+            className="glass-header-pill"
             style={{
               display: "inline-flex",
               alignItems: "center",
-              gap: 6,
-              padding: "3px 10px",
-              fontSize: 11.5,
-              color: "var(--text-secondary)",
-              maxWidth: 260,
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              whiteSpace: "nowrap",
+              padding: "3px 4px",
+              gap: 2,
             }}
           >
-            <HardDrive size={12} />
-            <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-              {activeTarget}
-            </span>
-          </span>
+            <button
+              type="button"
+              aria-label="Minimize"
+              onClick={handleMinimize}
+              style={winBtnStyle}
+              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--glass-subtle-hover)")}
+              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+            >
+              <Minus size={13} />
+            </button>
+            <button
+              type="button"
+              aria-label="Maximize"
+              onClick={handleMaximize}
+              style={winBtnStyle}
+              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--glass-subtle-hover)")}
+              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
+            >
+              <Square size={11} />
+            </button>
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={handleClose}
+              style={winBtnStyle}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = "var(--caution-soft)";
+                e.currentTarget.style.color = "var(--caution)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = "transparent";
+                e.currentTarget.style.color = "var(--text-secondary)";
+              }}
+            >
+              <X size={13} />
+            </button>
+          </div>
         )}
       </div>
-
-      {!isMac && (
-        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-          <button
-            type="button"
-            aria-label="Minimize"
-            onClick={handleMinimize}
-            style={winBtnStyle}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--glass-subtle-hover)")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-          >
-            <Minus size={14} />
-          </button>
-          <button
-            type="button"
-            aria-label="Maximize"
-            onClick={handleMaximize}
-            style={winBtnStyle}
-            onMouseEnter={(e) => (e.currentTarget.style.background = "var(--glass-subtle-hover)")}
-            onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-          >
-            <Square size={12} />
-          </button>
-          <button
-            type="button"
-            aria-label="Close"
-            onClick={handleClose}
-            style={winBtnStyle}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "var(--caution-soft)";
-              e.currentTarget.style.color = "var(--caution)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "transparent";
-              e.currentTarget.style.color = "var(--text-secondary)";
-            }}
-          >
-            <X size={14} />
-          </button>
-        </div>
-      )}
     </header>
   );
 }
 
 const winBtnStyle: React.CSSProperties = {
-  width: 30,
-  height: 28,
+  width: 28,
+  height: 26,
   border: "none",
-  borderRadius: 8,
+  borderRadius: 999,
   background: "transparent",
   color: "var(--text-secondary)",
   display: "inline-flex",

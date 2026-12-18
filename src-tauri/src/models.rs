@@ -21,6 +21,14 @@ pub enum FileCategory {
     Other,
 }
 
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case")]
+pub enum SmartProfile {
+    Conservative,
+    Balanced,
+    Deep,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DriveInfo {
@@ -162,12 +170,65 @@ pub struct InstalledApp {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct StorageNode {
+    pub name: String,
+    pub path: String,
+    pub size_bytes: u64,
+    pub file_count: u64,
+    pub is_dir: bool,
+    pub children: Vec<StorageNode>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DevProjectArtifact {
+    pub id: String,
+    pub project_name: String,
+    pub project_root: String,
+    pub artifact_path: String,
+    pub artifact_kind: String,
+    pub size_bytes: u64,
+    pub inactive_days: u64,
+    pub smart_selected: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct TrashInfo {
+    pub size_bytes: u64,
+    pub item_count: u64,
+    pub supported: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CleanHistoryEntry {
+    pub id: String,
+    pub timestamp_ms: u64,
+    pub freed_bytes: u64,
+    pub removed_count: usize,
+    pub used_trash: bool,
+    pub target_path: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+#[serde(rename_all = "camelCase")]
+pub struct PersistedState {
+    pub exclusions: Vec<String>,
+    pub history: Vec<CleanHistoryEntry>,
+    pub lifetime_freed_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct SmartScanSummary {
     pub target_path: String,
     pub junk_categories: Vec<JunkCategory>,
     pub large_files: Vec<LargeFileItem>,
     pub photos: PhotoScanResult,
     pub duplicates: DuplicateScanResult,
+    pub dev_artifacts: Vec<DevProjectArtifact>,
+    pub trash_info: TrashInfo,
     pub apps_cache_bytes: u64,
     pub total_reclaimable_bytes: u64,
     pub smart_selected_bytes: u64,

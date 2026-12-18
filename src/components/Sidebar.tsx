@@ -4,6 +4,8 @@ import {
   HardDriveDownload,
   Images,
   Copy,
+  Code2,
+  PieChart,
   LayoutGrid,
   Settings,
   Sun,
@@ -45,20 +47,21 @@ export function Sidebar({
     { id: "large", label: t.navLargeFiles, icon: <HardDriveDownload size={16} /> },
     { id: "photos", label: t.navPhotos, icon: <Images size={16} /> },
     { id: "duplicates", label: t.navDuplicates, icon: <Copy size={16} /> },
+    { id: "dev", label: t.navDev, icon: <Code2 size={16} /> },
+    { id: "map", label: t.navMap, icon: <PieChart size={16} /> },
     { id: "apps", label: t.navApps, icon: <LayoutGrid size={16} /> },
   ];
 
   return (
     <aside
-      className="glass-sidebar"
+      className="glass-sidebar-floating"
       style={{
         width: 248,
         flexShrink: 0,
         display: "flex",
         flexDirection: "column",
         justifyContent: "space-between",
-        padding: isMac ? "44px 14px 16px" : "18px 14px 16px",
-        zIndex: 2,
+        padding: isMac ? "42px 13px 14px" : "16px 13px 14px",
       }}
     >
       <div>
@@ -69,36 +72,31 @@ export function Sidebar({
             display: "flex",
             alignItems: "center",
             gap: 11,
-            padding: "6px 10px 18px",
+            padding: "4px 9px 16px",
           }}
         >
           <div
             style={{
-              width: 34,
-              height: 34,
-              borderRadius: 10,
+              width: 36,
+              height: 36,
+              borderRadius: 11,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              background: "linear-gradient(145deg, rgba(255,255,255,0.92), rgba(226,238,255,0.72))",
+              background:
+                "linear-gradient(145deg, rgba(255,255,255,0.92), rgba(220,235,255,0.72))",
               border: "1px solid rgba(15, 23, 42, 0.08)",
-              boxShadow: "0 4px 14px -4px rgba(0, 113, 227, 0.25)",
+              boxShadow: "0 6px 16px -4px rgba(0, 113, 227, 0.28)",
               flexShrink: 0,
             }}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 2.5L4.5 12L12 21.5L11.4 12L12 2.5Z"
-                fill="#0A5ECC"
-              />
-              <path
-                d="M12 2.5L19.5 12L12 21.5L11.4 12L12 2.5Z"
-                fill="#399EFD"
-              />
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2.5L4.5 12L12 21.5L11.4 12L12 2.5Z" fill="#0A5ECC" />
+              <path d="M12 2.5L19.5 12L12 21.5L11.4 12L12 2.5Z" fill="#399EFD" />
               <path
                 d="M14.2 6.5L19.8 14L14 19.5L10.3 13.8L14.2 6.5Z"
-                fill="rgba(255,255,255,0.55)"
-                stroke="rgba(255,255,255,0.9)"
+                fill="rgba(255,255,255,0.58)"
+                stroke="rgba(255,255,255,0.92)"
                 strokeWidth="0.9"
               />
             </svg>
@@ -107,7 +105,7 @@ export function Sidebar({
             <div
               style={{
                 fontSize: 15.5,
-                fontWeight: 700,
+                fontWeight: 720,
                 letterSpacing: "-0.02em",
                 lineHeight: 1.15,
               }}
@@ -122,13 +120,13 @@ export function Sidebar({
                 letterSpacing: "0.01em",
               }}
             >
-              {t.ecosystem}
+              {t.ecosystem} · 2.0
             </div>
           </div>
         </div>
 
         {/* Navigation Links */}
-        <nav style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <nav style={{ display: "flex", flexDirection: "column", gap: 3 }}>
           {navItems.map((item) => {
             const active = activeTab === item.id;
             const badgeBytes = badges[item.id];
@@ -141,7 +139,7 @@ export function Sidebar({
                   width: "100%",
                   border: active ? "1px solid var(--border-glass)" : "1px solid transparent",
                   borderRadius: 13,
-                  padding: "9px 11px",
+                  padding: "8.5px 10px",
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
@@ -150,15 +148,20 @@ export function Sidebar({
                   background: active ? "var(--glass-elevated)" : "transparent",
                   color: active ? "var(--text-primary)" : "var(--text-secondary)",
                   boxShadow: active
-                    ? "inset 0 1px 0 var(--specular-top), 0 4px 14px -6px rgba(15,23,42,0.14)"
+                    ? "inset 0 1px 0 var(--specular-top), 0 6px 16px -8px rgba(15,23,42,0.18)"
                     : "none",
-                  fontSize: 13.5,
-                  fontWeight: active ? 600 : 500,
+                  fontSize: 13.2,
+                  fontWeight: active ? 620 : 500,
                   transition: "all 0.16s ease",
                 }}
               >
-                <span style={{ display: "flex", alignItems: "center", gap: 10 }}>
-                  <span style={{ color: active ? "var(--accent)" : "var(--text-tertiary)", display: "flex" }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 9.5 }}>
+                  <span
+                    style={{
+                      color: active ? "var(--accent)" : "var(--text-tertiary)",
+                      display: "flex",
+                    }}
+                  >
                     {item.icon}
                   </span>
                   <span>{item.label}</span>
@@ -167,8 +170,8 @@ export function Sidebar({
                   <span
                     className="tabular-nums"
                     style={{
-                      fontSize: 11,
-                      fontWeight: 600,
+                      fontSize: 10.8,
+                      fontWeight: 620,
                       padding: "2px 7px",
                       borderRadius: 999,
                       background: active ? "var(--accent-soft)" : "var(--glass-subtle)",
@@ -185,8 +188,7 @@ export function Sidebar({
       </div>
 
       {/* Bottom Controls */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-        {/* Theme Segmented Pill */}
+      <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
         <div className="segmented-track" style={{ width: "100%", justifyContent: "space-between" }}>
           <button
             type="button"
@@ -220,7 +222,6 @@ export function Sidebar({
           </button>
         </div>
 
-        {/* Language + Settings Row */}
         <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <div className="segmented-track" style={{ flexShrink: 0 }}>
             <button

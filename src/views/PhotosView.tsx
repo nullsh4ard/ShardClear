@@ -27,7 +27,10 @@ export function PhotosView({
   t,
 }: PhotosViewProps) {
   const [subTab, setSubTab] = useState<"clusters" | "screenshots" | "heavy">("clusters");
-  const [lightboxItem, setLightboxItem] = useState<MediaItem | null>(null);
+  const [compareState, setCompareState] = useState<{
+    item: MediaItem;
+    reference?: MediaItem;
+  } | null>(null);
 
   if (photos === null) {
     return (
@@ -89,56 +92,65 @@ export function PhotosView({
           {photos.clusters.length === 0 ? (
             <EmptyBox title={t.emptyCleanTitle} desc={t.emptyCleanDesc} />
           ) : (
-            photos.clusters.map((cluster) => (
-              <div key={cluster.id} className="glass-panel" style={{ padding: 16 }}>
-                <div
-                  style={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    marginBottom: 12,
-                  }}
-                >
-                  <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-                    <span
-                      className={
-                        cluster.kind === "exact_duplicate"
-                          ? "badge badge-caution"
-                          : "badge badge-review"
-                      }
-                    >
-                      {cluster.kind === "exact_duplicate" ? t.exactDuplicate : t.similarShot}
-                    </span>
-                    <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>
-                      {cluster.items.length} photos
+            photos.clusters.map((cluster) => {
+              const bestRef =
+                cluster.items.find((i) => i.keepRecommended) ?? cluster.items[0];
+              return (
+                <div key={cluster.id} className="glass-panel" style={{ padding: 16 }}>
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      marginBottom: 12,
+                    }}
+                  >
+                    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                      <span
+                        className={
+                          cluster.kind === "exact_duplicate"
+                            ? "badge badge-caution"
+                            : "badge badge-review"
+                        }
+                      >
+                        {cluster.kind === "exact_duplicate" ? t.exactDuplicate : t.similarShot}
+                      </span>
+                      <span style={{ fontSize: 12.5, color: "var(--text-secondary)" }}>
+                        {cluster.items.length} photos
+                      </span>
+                    </div>
+                    <span className="tabular-nums" style={{ fontSize: 13.5, fontWeight: 700 }}>
+                      {formatBytes(cluster.wastedBytes, 1)} {t.wastedSpace}
                     </span>
                   </div>
-                  <span className="tabular-nums" style={{ fontSize: 13.5, fontWeight: 700 }}>
-                    {formatBytes(cluster.wastedBytes, 1)} {t.wastedSpace}
-                  </span>
-                </div>
 
-                <div
-                  style={{
-                    display: "grid",
-                    gridTemplateColumns: "repeat(auto-fill, minmax(186px, 1fr))",
-                    gap: 12,
-                  }}
-                >
-                  {cluster.items.map((item) => (
-                    <MediaCard
-                      key={item.path}
-                      item={item}
-                      checked={selectedPaths.has(item.path)}
-                      onToggle={() => onTogglePath(item.path)}
-                      onPreview={() => setLightboxItem(item)}
-                      onReveal={() => onReveal(item.path)}
-                      t={t}
-                    />
-                  ))}
+                  <div
+                    style={{
+                      display: "grid",
+                      gridTemplateColumns: "repeat(auto-fill, minmax(186px, 1fr))",
+                      gap: 12,
+                    }}
+                  >
+                    {cluster.items.map((item) => (
+                      <MediaCard
+                        key={item.path}
+                        item={item}
+                        checked={selectedPaths.has(item.path)}
+                        onToggle={() => onTogglePath(item.path)}
+                        onPreview={() =>
+                          setCompareState({
+                            item,
+                            reference: bestRef && bestRef.path !== item.path ? bestRef : undefined,
+                          })
+                        }
+                        onReveal={() => onReveal(item.path)}
+                        t={t}
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </>
       )}
@@ -161,7 +173,7 @@ export function PhotosView({
                   item={item}
                   checked={selectedPaths.has(item.path)}
                   onToggle={() => onTogglePath(item.path)}
-                  onPreview={() => setLightboxItem(item)}
+                  onPreview={() => setCompareState({ item })}
                   onReveal={() => onReveal(item.path)}
                   t={t}
                 />
@@ -248,8 +260,15 @@ export function PhotosView({
         </>
       )}
 
-      {lightboxItem && (
-        <LightboxModal item={lightboxItem} onClose={() => setLightboxItem(null)} />
+      {compareState && (
+        <LightboxModal
+          item={compareState.item}
+          reference={compareState.reference}
+          isSelected={selectedPaths.has(compareState.item.path)}
+          onToggleSelect={() => onTogglePath(compareState.item.path)}
+          onClose={() => setCompareState(null)}
+          t={t}
+        />
       )}
     </div>
   );
@@ -398,13 +417,30 @@ function MediaCard({
   );
 }
 
-function LightboxModal({ item, onClose }: { item: MediaItem; onClose: () => void }) {
+function LightboxModal({
+  item,
+  reference,
+  isSelected,
+  onToggleSelect,
+  onClose,
+  t,
+}: {
+  item: MediaItem;
+  reference?: MediaItem;
+  isSelected: boolean;
+  onToggleSelect: () => void;
+  onClose: () => void;
+  t: Dictionary;
+}) {
   const [thumb, setThumb] = useState<string>("");
+  const [refThumb, setRefThumb] = useState<string>("");
+
   useEffect(() => {
-    getMediaThumbnail(item.path)
-      .then(setThumb)
-      .catch(() => {});
-  }, [item.path]);
+    getMediaThumbnail(item.path).then(setThumb).catch(() => {});
+    if (reference) {
+      getMediaThumbnail(reference.path).then(setRefThumb).catch(() => {});
+    }
+  }, [item.path, reference]);
 
   return (
     <div
@@ -417,59 +453,126 @@ function LightboxModal({ item, onClose }: { item: MediaItem; onClose: () => void
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        padding: 28,
+        padding: 24,
       }}
       onClick={onClose}
     >
       <div
         className="glass-modal animate-in"
-        style={{ padding: 18, maxWidth: 680, width: "100%", position: "relative" }}
+        style={{
+          padding: 22,
+          maxWidth: reference ? 860 : 660,
+          width: "100%",
+          position: "relative",
+        }}
         onClick={(e) => e.stopPropagation()}
       >
-        <button
-          type="button"
-          onClick={onClose}
-          style={{
-            position: "absolute",
-            top: 14,
-            right: 14,
-            width: 30,
-            height: 30,
-            borderRadius: 999,
-            border: "none",
-            background: "var(--glass-subtle)",
-            color: "var(--text-primary)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            cursor: "pointer",
-          }}
-        >
-          <X size={15} />
-        </button>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 14 }}>
+          <h3 style={{ margin: 0, fontSize: 16.5, fontWeight: 700 }}>
+            {reference ? t.compareDiffTitle : item.name}
+          </h3>
+          <button
+            type="button"
+            onClick={onClose}
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 999,
+              border: "none",
+              background: "var(--glass-subtle)",
+              color: "var(--text-primary)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center",
+              cursor: "pointer",
+            }}
+          >
+            <X size={15} />
+          </button>
+        </div>
 
         <div
           style={{
-            height: 380,
-            borderRadius: 16,
-            background: "var(--glass-subtle)",
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            overflow: "hidden",
-            marginBottom: 12,
+            display: "grid",
+            gridTemplateColumns: reference ? "1fr 1fr" : "1fr",
+            gap: 14,
           }}
         >
-          {thumb ? (
-            <img src={thumb} alt={item.name} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
-          ) : (
-            <ImageIcon size={40} style={{ color: "var(--text-tertiary)" }} />
+          {reference && (
+            <div>
+              <div style={{ marginBottom: 6 }}>
+                <span className="badge badge-safe">{t.compareBestLabel}</span>
+              </div>
+              <div
+                style={{
+                  height: 300,
+                  borderRadius: 16,
+                  background: "var(--glass-subtle)",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  overflow: "hidden",
+                  marginBottom: 8,
+                }}
+              >
+                {refThumb ? (
+                  <img src={refThumb} alt={reference.name} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+                ) : (
+                  <ImageIcon size={36} style={{ color: "var(--text-tertiary)" }} />
+                )}
+              </div>
+              <div style={{ fontSize: 13, fontWeight: 620 }}>{reference.name}</div>
+              <div className="tabular-nums" style={{ fontSize: 11.8, color: "var(--text-secondary)" }}>
+                {formatBytes(reference.sizeBytes)}
+                {reference.width > 0 ? ` · ${reference.width}×${reference.height}` : ""}
+              </div>
+            </div>
           )}
-        </div>
-        <div style={{ fontSize: 14, fontWeight: 650 }}>{item.name}</div>
-        <div style={{ fontSize: 12, color: "var(--text-secondary)", marginTop: 2 }}>
-          {item.path} · {formatBytes(item.sizeBytes)}
-          {item.width > 0 ? ` · ${item.width}×${item.height}` : ""}
+
+          <div>
+            {reference && (
+              <div style={{ marginBottom: 6 }}>
+                <span className="badge badge-review">
+                  {t.compareCandidateLabel}
+                  {item.similarityPercent > 0 ? ` · ${item.similarityPercent}%` : ""}
+                </span>
+              </div>
+            )}
+            <div
+              style={{
+                height: 300,
+                borderRadius: 16,
+                background: "var(--glass-subtle)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                overflow: "hidden",
+                marginBottom: 8,
+              }}
+            >
+              {thumb ? (
+                <img src={thumb} alt={item.name} style={{ maxWidth: "100%", maxHeight: "100%", objectFit: "contain" }} />
+              ) : (
+                <ImageIcon size={36} style={{ color: "var(--text-tertiary)" }} />
+              )}
+            </div>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 620 }}>{item.name}</div>
+                <div className="tabular-nums" style={{ fontSize: 11.8, color: "var(--text-secondary)" }}>
+                  {formatBytes(item.sizeBytes)}
+                  {item.width > 0 ? ` · ${item.width}×${item.height}` : ""}
+                </div>
+              </div>
+              <button
+                type="button"
+                className={isSelected ? "btn-danger-soft" : "btn-glass"}
+                onClick={onToggleSelect}
+              >
+                {isSelected ? t.keepThisPhoto : t.selectForClean}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
     </div>

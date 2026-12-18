@@ -5,11 +5,14 @@ export type ThemeMode = "light" | "dark" | "auto";
 export interface Dictionary {
   appName: string;
   ecosystem: string;
+  versionBadge: string;
   navOverview: string;
   navJunk: string;
   navLargeFiles: string;
   navPhotos: string;
   navDuplicates: string;
+  navDev: string;
+  navMap: string;
   navApps: string;
   settings: string;
   themeLight: string;
@@ -19,6 +22,7 @@ export interface Dictionary {
   systemDrive: string;
   freeOf: string;
   used: string;
+  projectedFree: string;
   startSmartScan: string;
   rescan: string;
   stopScan: string;
@@ -67,6 +71,11 @@ export interface Dictionary {
   similarity: string;
   exactDuplicate: string;
   similarShot: string;
+  compareDiffTitle: string;
+  compareBestLabel: string;
+  compareCandidateLabel: string;
+  selectForClean: string;
+  keepThisPhoto: string;
   duplicatesGroups: string;
   wastedSpace: string;
   keepOriginal: string;
@@ -96,6 +105,25 @@ export interface Dictionary {
   addExclusion: string;
   aboutSection: string;
   aboutText: string;
+  profileConservative: string;
+  profileBalanced: string;
+  profileDeep: string;
+  profileHint: string;
+  trashCardTitle: string;
+  trashEmptyBtn: string;
+  trashEmptyState: string;
+  trashItemsCount: string;
+  lifetimeFreedTitle: string;
+  recentHistoryTitle: string;
+  spotlightTrigger: string;
+  spotlightPlaceholder: string;
+  spotlightEmpty: string;
+  devTitleDesc: string;
+  devInactive: string;
+  diskLensTitle: string;
+  diskLensDesc: string;
+  diskLensBack: string;
+  diskLensItems: string;
   reasons: Record<string, string>;
   stages: Record<string, string>;
 }
@@ -104,11 +132,14 @@ export const translations: Record<Language, Dictionary> = {
   sk: {
     appName: "ShardClear",
     ecosystem: "by NullShard",
+    versionBadge: "v2.0 Liquid Glass",
     navOverview: "Smart Scan",
     navJunk: "Systém & Cache",
     navLargeFiles: "Veľké súbory",
     navPhotos: "Fotky & Médiá",
     navDuplicates: "Duplikáty",
+    navDev: "Dev Artefakty",
+    navMap: "Disk Lens",
     navApps: "Aplikácie",
     settings: "Nastavenia",
     themeLight: "Svetlý",
@@ -118,13 +149,14 @@ export const translations: Record<Language, Dictionary> = {
     systemDrive: "Systémový disk",
     freeOf: "voľných z",
     used: "obsadené",
+    projectedFree: "Po vyčistení",
     startSmartScan: "Spustiť Smart Scan",
     rescan: "Skenovať znova",
     stopScan: "Zastaviť",
     scanning: "Prebieha inteligentná analýza…",
     readyToScan: "Pripravené na hĺbkové uvoľnenie miesta",
     readySubtitle:
-      "ShardClear bezpečne analyzuje systémové cache, veľké súbory, podobné fotky, duplikáty a zvyšky aplikácií.",
+      "ShardClear bezpečne analyzuje systémové cache, veľké súbory, podobné fotky, duplikáty, dev buildy a mapu disku.",
     reclaimableTotal: "Nájdený priestor spolu",
     smartRecommended: "Inteligentne odporúčané",
     selectSmart: "Vybrať inteligentné",
@@ -167,6 +199,11 @@ export const translations: Record<Language, Dictionary> = {
     similarity: "zhoda",
     exactDuplicate: "Presný duplikát",
     similarShot: "Podobný záber",
+    compareDiffTitle: "Porovnanie záberov",
+    compareBestLabel: "Odporúčané ponechať",
+    compareCandidateLabel: "Kandidát na odstránenie",
+    selectForClean: "Označiť na odstránenie",
+    keepThisPhoto: "Ponechať fotku",
     duplicatesGroups: "skupín duplikátov",
     wastedSpace: "zbytočne obsadené",
     keepOriginal: "Originál · Ponechať",
@@ -188,7 +225,7 @@ export const translations: Record<Language, Dictionary> = {
     cleanErrorsNote: "Niektoré položky sú momentálne používané systémom a boli preskočené.",
     done: "Hotovo",
     settingsTitle: "Nastavenia ShardClear",
-    appearanceSection: "Vzhľad (Liquid Glass)",
+    appearanceSection: "Vzhľad (Apple Liquid Glass)",
     languageSection: "Jazyk aplikácie",
     safetySection: "Bezpečnosť a predvolené čistenie",
     exclusionsTitle: "Chránené priečinky (výnimky)",
@@ -196,7 +233,26 @@ export const translations: Record<Language, Dictionary> = {
     addExclusion: "Pridať priečinok…",
     aboutSection: "O aplikácii",
     aboutText:
-      "ShardClear 1.0.0 — natívna multiplatformová aplikácia v Ruste z ekosystému NullShard pre inteligentnú správu a čistenie úložiska.",
+      "ShardClear 2.0.0 — natívna multiplatformová aplikácia v Ruste z ekosystému NullShard s dizajnom Apple Liquid Glass.",
+    profileConservative: "Konzervatívny",
+    profileBalanced: "Vyvážený",
+    profileDeep: "Hĺbkový",
+    profileHint: "Profil inteligentného predvýberu",
+    trashCardTitle: "Systémový Kôš",
+    trashEmptyBtn: "Vysypať Kôš",
+    trashEmptyState: "Kôš je prázdny",
+    trashItemsCount: "položiek v Koši",
+    lifetimeFreedTitle: "Celkovo uvoľnené",
+    recentHistoryTitle: "Nedávne čistenia",
+    spotlightTrigger: "Rýchle príkazy…",
+    spotlightPlaceholder: "Hľadať súbory, aplikácie alebo príkazy…",
+    spotlightEmpty: "Žiadne zhody",
+    devTitleDesc: "Znovu vygenerovateľné build priečinky (target, node_modules, .venv, .next)",
+    devInactive: "Nečinný {n} dní",
+    diskLensTitle: "Disk Lens — Mapa úložiska",
+    diskLensDesc: "Klikni na priečinok pre hĺbkový náhľad alebo ho označ na vyčistenie",
+    diskLensBack: "O úroveň vyššie",
+    diskLensItems: "súborov",
     reasons: {
       reason_cache_artifact: "Dočasný alebo build cache súbor",
       reason_old_installer: "Starší inštalátor — pravdepodobne už nainštalovaný",
@@ -212,18 +268,22 @@ export const translations: Record<Language, Dictionary> = {
       large_files: "Vyhľadávanie veľkých a nevyužitých súborov…",
       photos: "Vizuálna analýza podobných fotiek a snímok…",
       duplicates: "Kontrola presných duplikátov (BLAKE3)…",
-      apps: "Analýza nainštalovaných aplikácií…",
+      dev: "Analýza neaktívnych vývojárskych buildov…",
+      apps: "Analýza nainštalovaných aplikácií a Koša…",
       done: "Analýza dokončená",
     },
   },
   en: {
     appName: "ShardClear",
     ecosystem: "by NullShard",
+    versionBadge: "v2.0 Liquid Glass",
     navOverview: "Smart Scan",
     navJunk: "System & Cache",
     navLargeFiles: "Large Files",
     navPhotos: "Photos & Media",
     navDuplicates: "Duplicates",
+    navDev: "Dev Artifacts",
+    navMap: "Disk Lens",
     navApps: "Applications",
     settings: "Settings",
     themeLight: "Light",
@@ -233,13 +293,14 @@ export const translations: Record<Language, Dictionary> = {
     systemDrive: "System Drive",
     freeOf: "free of",
     used: "used",
+    projectedFree: "After clean",
     startSmartScan: "Run Smart Scan",
     rescan: "Scan Again",
     stopScan: "Stop",
     scanning: "Running intelligent storage analysis…",
     readyToScan: "Ready to reclaim storage intelligently",
     readySubtitle:
-      "ShardClear safely inspects system caches, large dormant files, similar photos, exact duplicates, and app leftovers.",
+      "ShardClear safely inspects system caches, large dormant files, similar photos, exact duplicates, dev builds, and your disk map.",
     reclaimableTotal: "Total Reclaimable",
     smartRecommended: "Smart Recommended",
     selectSmart: "Select Smart",
@@ -282,6 +343,11 @@ export const translations: Record<Language, Dictionary> = {
     similarity: "match",
     exactDuplicate: "Exact duplicate",
     similarShot: "Similar shot",
+    compareDiffTitle: "Side-by-Side Comparison",
+    compareBestLabel: "Recommended Keep",
+    compareCandidateLabel: "Redundant Candidate",
+    selectForClean: "Select to Remove",
+    keepThisPhoto: "Keep Photo",
     duplicatesGroups: "duplicate groups",
     wastedSpace: "wasted space",
     keepOriginal: "Original · Keep",
@@ -303,7 +369,7 @@ export const translations: Record<Language, Dictionary> = {
     cleanErrorsNote: "Some locked system items could not be removed and were skipped.",
     done: "Done",
     settingsTitle: "ShardClear Settings",
-    appearanceSection: "Appearance (Liquid Glass)",
+    appearanceSection: "Appearance (Apple Liquid Glass)",
     languageSection: "Language",
     safetySection: "Safety & Default Cleanup",
     exclusionsTitle: "Protected Folders (Exclusions)",
@@ -311,7 +377,26 @@ export const translations: Record<Language, Dictionary> = {
     addExclusion: "Add Folder…",
     aboutSection: "About",
     aboutText:
-      "ShardClear 1.0.0 — native cross-platform Rust storage optimizer from the NullShard ecosystem.",
+      "ShardClear 2.0.0 — native cross-platform Rust storage optimizer from the NullShard ecosystem with Apple Liquid Glass design.",
+    profileConservative: "Conservative",
+    profileBalanced: "Balanced",
+    profileDeep: "Deep",
+    profileHint: "Smart selection profile",
+    trashCardTitle: "System Trash",
+    trashEmptyBtn: "Empty Trash",
+    trashEmptyState: "Trash is empty",
+    trashItemsCount: "items in Trash",
+    lifetimeFreedTitle: "Lifetime Reclaimed",
+    recentHistoryTitle: "Recent Cleanups",
+    spotlightTrigger: "Quick commands…",
+    spotlightPlaceholder: "Search files, apps, or quick actions…",
+    spotlightEmpty: "No matches found",
+    devTitleDesc: "Rebuildable project artifacts (target, node_modules, .venv, .next)",
+    devInactive: "Inactive {n}d",
+    diskLensTitle: "Disk Lens — Visual Storage Map",
+    diskLensDesc: "Click any folder to drill down or select heavy items directly",
+    diskLensBack: "Up one level",
+    diskLensItems: "files",
     reasons: {
       reason_cache_artifact: "Temporary or build cache artifact",
       reason_old_installer: "Old installer package — likely already installed",
@@ -327,7 +412,8 @@ export const translations: Record<Language, Dictionary> = {
       large_files: "Indexing large and dormant files…",
       photos: "Analyzing similar photos and screenshots…",
       duplicates: "Verifying exact duplicates (BLAKE3)…",
-      apps: "Checking installed applications and caches…",
+      dev: "Scanning dormant developer build folders…",
+      apps: "Checking installed applications and Trash…",
       done: "Scan complete",
     },
   },

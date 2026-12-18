@@ -1,5 +1,6 @@
 pub mod cleaner;
 pub mod disks;
+pub mod history;
 pub mod models;
 pub mod safety;
 pub mod scanner;
@@ -13,22 +14,24 @@ use std::time::Instant;
 use tauri::{AppHandle, Emitter, State};
 
 use models::{
-    CleanReport, DriveInfo, DuplicateScanResult, InstalledApp, JunkCategory, LargeFileItem,
-    PhotoScanResult, ScanProgressEvent, SmartScanSummary, SystemSummary,
+    CleanReport, DevProjectArtifact, DriveInfo, DuplicateScanResult, InstalledApp, JunkCategory,
+    LargeFileItem, PersistedState, PhotoScanResult, ScanProgressEvent, SmartScanSummary,
+    StorageNode, SystemSummary, TrashInfo,
 };
 
 pub struct AppState {
     pub cancel_flag: Arc<AtomicBool>,
     pub thumb_cache: Mutex<HashMap<String, String>>,
-    pub exclusions: Mutex<Vec<String>>,
+    pub persisted: Mutex<PersistedState>,
 }
 
 impl Default for AppState {
     fn default() -> Self {
+        let loaded = history::load_state();
         Self {
             cancel_flag: Arc::new(AtomicBool::new(false)),
             thumb_cache: Mutex::new(HashMap::new()),
-            exclusions: Mutex::new(Vec::new()),
+            persisted: Mutex::new(loaded),
         }
     }
 }
@@ -50,21 +53,68 @@ fn cancel_scan(state: State<'_, AppState>) {
 
 #[tauri::command]
 fn get_exclusions(state: State<'_, AppState>) -> Vec<String> {
-    state.exclusions.lock().map(|g| g.clone()).unwrap_or_default()
+    state
+        .persisted
+        .lock()
+        .map(|g| g.exclusions.clone())
+        .unwrap_or_default()
 }
 
 #[tauri::command]
 fn set_exclusions(exclusions: Vec<String>, state: State<'_, AppState>) {
-    if let Ok(mut guard) = state.exclusions.lock() {
-        *guard = exclusions;
+    if let Ok(mut guard) = state.persisted.lock() {
+        guard.exclusions = exclusions;
+        history::save_state(&guard);
     }
+}
+
+#[tauri::command]
+fn get_persisted_stats(state: State<'_, AppState>) -> PersistedState {
+    state
+        .persisted
+        .lock()
+        .map(|g| g.clone())
+        .unwrap_or_default()
+}
+
+#[tauri::command]
+async fn get_trash_info() -> Result<TrashInfo, String> {
+    tokio::task::spawn_blocking(cleaner::get_trash_info)
+        .await
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn empty_os_trash(state: State<'_, AppState>) -> Result<u64, String> {
+    let freed = tokio::task::spawn_blocking(cleaner::empty_os_trash)
+        .await
+        .map_err(|e| e.to_string())??;
+
+    if freed > 0 {
+        if let Ok(mut guard) = state.persisted.lock() {
+            let report = CleanReport {
+                freed_bytes: freed,
+                removed_count: 1,
+                failed: vec![],
+                duration_ms: 0,
+                used_trash: false,
+            };
+            history::record_cleanup(&mut guard, &report, "OS Trash");
+            history::save_state(&guard);
+        }
+    }
+    Ok(freed)
 }
 
 #[tauri::command]
 async fn scan_junk(state: State<'_, AppState>) -> Result<Vec<JunkCategory>, String> {
     state.cancel_flag.store(false, Ordering::Relaxed);
     let cancel = state.cancel_flag.clone();
-    let exclusions = state.exclusions.lock().map(|g| g.clone()).unwrap_or_default();
+    let exclusions = state
+        .persisted
+        .lock()
+        .map(|g| g.exclusions.clone())
+        .unwrap_or_default();
 
     tokio::task::spawn_blocking(move || scanner::junk::scan_junk_categories(&exclusions, &cancel))
         .await
@@ -80,7 +130,11 @@ async fn scan_large_files(
 ) -> Result<Vec<LargeFileItem>, String> {
     state.cancel_flag.store(false, Ordering::Relaxed);
     let cancel = state.cancel_flag.clone();
-    let exclusions = state.exclusions.lock().map(|g| g.clone()).unwrap_or_default();
+    let exclusions = state
+        .persisted
+        .lock()
+        .map(|g| g.exclusions.clone())
+        .unwrap_or_default();
     let min_bytes = min_size_mb.max(1) * 1024 * 1024;
 
     tokio::task::spawn_blocking(move || {
@@ -104,7 +158,11 @@ async fn scan_photos(
 ) -> Result<PhotoScanResult, String> {
     state.cancel_flag.store(false, Ordering::Relaxed);
     let cancel = state.cancel_flag.clone();
-    let exclusions = state.exclusions.lock().map(|g| g.clone()).unwrap_or_default();
+    let exclusions = state
+        .persisted
+        .lock()
+        .map(|g| g.exclusions.clone())
+        .unwrap_or_default();
 
     tokio::task::spawn_blocking(move || {
         scanner::photos::scan_photos_in_path(
@@ -127,7 +185,11 @@ async fn scan_duplicates(
 ) -> Result<DuplicateScanResult, String> {
     state.cancel_flag.store(false, Ordering::Relaxed);
     let cancel = state.cancel_flag.clone();
-    let exclusions = state.exclusions.lock().map(|g| g.clone()).unwrap_or_default();
+    let exclusions = state
+        .persisted
+        .lock()
+        .map(|g| g.exclusions.clone())
+        .unwrap_or_default();
     let min_bytes = min_size_mb.max(1) * 1024 * 1024;
 
     tokio::task::spawn_blocking(move || {
@@ -137,6 +199,57 @@ async fn scan_duplicates(
             &exclusions,
             &cancel,
             Some(&app),
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn scan_storage_map(
+    target_path: String,
+    max_depth: Option<usize>,
+    state: State<'_, AppState>,
+) -> Result<StorageNode, String> {
+    state.cancel_flag.store(false, Ordering::Relaxed);
+    let cancel = state.cancel_flag.clone();
+    let exclusions = state
+        .persisted
+        .lock()
+        .map(|g| g.exclusions.clone())
+        .unwrap_or_default();
+    let depth = max_depth.unwrap_or(2);
+
+    tokio::task::spawn_blocking(move || {
+        scanner::storage_map::scan_storage_map(
+            PathBuf::from(target_path).as_path(),
+            depth,
+            &exclusions,
+            &cancel,
+        )
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+async fn scan_dev_junk(
+    target_path: String,
+    state: State<'_, AppState>,
+) -> Result<Vec<DevProjectArtifact>, String> {
+    state.cancel_flag.store(false, Ordering::Relaxed);
+    let cancel = state.cancel_flag.clone();
+    let exclusions = state
+        .persisted
+        .lock()
+        .map(|g| g.exclusions.clone())
+        .unwrap_or_default();
+
+    tokio::task::spawn_blocking(move || {
+        scanner::dev_junk::scan_dev_artifacts_in_path(
+            PathBuf::from(target_path).as_path(),
+            &exclusions,
+            &cancel,
         )
     })
     .await
@@ -158,7 +271,11 @@ async fn run_smart_scan(
 ) -> Result<SmartScanSummary, String> {
     state.cancel_flag.store(false, Ordering::Relaxed);
     let cancel = state.cancel_flag.clone();
-    let exclusions = state.exclusions.lock().map(|g| g.clone()).unwrap_or_default();
+    let exclusions = state
+        .persisted
+        .lock()
+        .map(|g| g.exclusions.clone())
+        .unwrap_or_default();
 
     tokio::task::spawn_blocking(move || {
         let start = Instant::now();
@@ -171,7 +288,7 @@ async fn run_smart_scan(
                 current_path: "Scanning system & browser caches...".to_string(),
                 scanned_files: 0,
                 found_bytes: 0,
-                percent: 15,
+                percent: 12,
             },
         );
         let junk_categories = scanner::junk::scan_junk_categories(&exclusions, &cancel);
@@ -183,7 +300,7 @@ async fn run_smart_scan(
                 current_path: target_path.clone(),
                 scanned_files: 0,
                 found_bytes: 0,
-                percent: 40,
+                percent: 34,
             },
         );
         let large_files = scanner::large_files::scan_large_files_in_path(
@@ -201,7 +318,7 @@ async fn run_smart_scan(
                 current_path: "Analyzing similar photos & screenshots...".to_string(),
                 scanned_files: 0,
                 found_bytes: 0,
-                percent: 65,
+                percent: 56,
             },
         );
         let photos = scanner::photos::scan_photos_in_path(&root, &exclusions, &cancel, Some(&app));
@@ -213,7 +330,7 @@ async fn run_smart_scan(
                 current_path: "Hashing exact duplicates (BLAKE3)...".to_string(),
                 scanned_files: 0,
                 found_bytes: 0,
-                percent: 82,
+                percent: 74,
             },
         );
         let duplicates = scanner::duplicates::scan_duplicates_in_path(
@@ -227,15 +344,29 @@ async fn run_smart_scan(
         let _ = app.emit(
             "scan-progress",
             ScanProgressEvent {
-                stage: "apps".to_string(),
-                current_path: "Checking installed app caches...".to_string(),
+                stage: "dev".to_string(),
+                current_path: "Checking dormant developer build folders...".to_string(),
                 scanned_files: 0,
                 found_bytes: 0,
-                percent: 94,
+                percent: 88,
+            },
+        );
+        let dev_artifacts =
+            scanner::dev_junk::scan_dev_artifacts_in_path(&root, &exclusions, &cancel);
+
+        let _ = app.emit(
+            "scan-progress",
+            ScanProgressEvent {
+                stage: "apps".to_string(),
+                current_path: "Checking installed apps & Trash...".to_string(),
+                scanned_files: 0,
+                found_bytes: 0,
+                percent: 95,
             },
         );
         let apps = scanner::apps::scan_installed_apps();
         let apps_cache_bytes: u64 = apps.iter().map(|a| a.cache_size_bytes).sum();
+        let trash_info = cleaner::get_trash_info();
 
         let junk_total: u64 = junk_categories.iter().map(|c| c.total_bytes).sum();
         let junk_smart: u64 = junk_categories
@@ -250,19 +381,28 @@ async fn run_smart_scan(
             .filter(|f| f.smart_selected)
             .map(|f| f.size_bytes)
             .sum();
-
         let large_total: u64 = large_files.iter().map(|f| f.size_bytes).sum();
+
+        let dev_total: u64 = dev_artifacts.iter().map(|d| d.size_bytes).sum();
+        let dev_smart: u64 = dev_artifacts
+            .iter()
+            .filter(|d| d.smart_selected)
+            .map(|d| d.size_bytes)
+            .sum();
 
         let total_reclaimable_bytes = junk_total
             .saturating_add(large_total)
             .saturating_add(photos.total_reclaimable_bytes)
             .saturating_add(duplicates.total_wasted_bytes)
-            .saturating_add(apps_cache_bytes);
+            .saturating_add(dev_total)
+            .saturating_add(apps_cache_bytes)
+            .saturating_add(trash_info.size_bytes);
 
         let smart_selected_bytes = junk_smart
             .saturating_add(large_smart)
             .saturating_add(photos.smart_selected_bytes)
-            .saturating_add(duplicates.total_wasted_bytes);
+            .saturating_add(duplicates.total_wasted_bytes)
+            .saturating_add(dev_smart);
 
         let _ = app.emit(
             "scan-progress",
@@ -281,6 +421,8 @@ async fn run_smart_scan(
             large_files,
             photos,
             duplicates,
+            dev_artifacts,
+            trash_info,
             apps_cache_bytes,
             total_reclaimable_bytes,
             smart_selected_bytes,
@@ -320,15 +462,32 @@ async fn get_media_thumbnail(path: String, state: State<'_, AppState>) -> Result
 async fn clean_items(
     paths: Vec<String>,
     permanent: bool,
+    target_path: Option<String>,
     app: AppHandle,
     state: State<'_, AppState>,
 ) -> Result<CleanReport, String> {
-    let exclusions = state.exclusions.lock().map(|g| g.clone()).unwrap_or_default();
-    tokio::task::spawn_blocking(move || {
+    let exclusions = state
+        .persisted
+        .lock()
+        .map(|g| g.exclusions.clone())
+        .unwrap_or_default();
+
+    let report = tokio::task::spawn_blocking(move || {
         cleaner::execute_cleanup(&paths, permanent, &exclusions, Some(&app))
     })
     .await
-    .map_err(|e| e.to_string())
+    .map_err(|e| e.to_string())?;
+
+    if let Ok(mut guard) = state.persisted.lock() {
+        history::record_cleanup(
+            &mut guard,
+            &report,
+            target_path.as_deref().unwrap_or("Selection"),
+        );
+        history::save_state(&guard);
+    }
+
+    Ok(report)
 }
 
 #[tauri::command]
@@ -352,10 +511,15 @@ pub fn run() {
             cancel_scan,
             get_exclusions,
             set_exclusions,
+            get_persisted_stats,
+            get_trash_info,
+            empty_os_trash,
             scan_junk,
             scan_large_files,
             scan_photos,
             scan_duplicates,
+            scan_storage_map,
+            scan_dev_junk,
             scan_apps,
             run_smart_scan,
             get_media_thumbnail,

@@ -3,14 +3,20 @@
     "windows": [
       {
         "title": "ShardClear",
-        "width": 1220,
-        "height": 780,
-        "minWidth": 980,
-        "minHeight": 660,
+        "width": 1280,
+        "height": 820,
+        "minWidth": 1020,
+        "minHeight": 680,
         "center": true,
         "decorations": true,
         "titleBarStyle": "Overlay",
         "hiddenTitle": true,
+        "transparent": true,
+        "windowEffects": {
+          "effects": ["hudWindow"],
+          "state": "active",
+          "radius": 22
+        },
         "shadow": true,
         "resizable": true
       }
