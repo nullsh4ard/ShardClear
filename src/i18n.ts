@@ -248,7 +248,7 @@ export const translations: Record<Language, Dictionary> = {
     addExclusion: "Pridať priečinok…",
     aboutSection: "O aplikácii",
     aboutText:
-      "ShardClear 2.1.0 — natívna multiplatformová aplikácia v Ruste z ekosystému NullShard s dizajnom Apple Liquid Glass a automatickými aktualizáciami z GitHubu.",
+      "ShardClear 2.1.1 — natívna multiplatformová aplikácia v Ruste z ekosystému NullShard s dizajnom Apple Liquid Glass a automatickými aktualizáciami z GitHubu.",
     profileConservative: "Konzervatívny",
     profileBalanced: "Vyvážený",
     profileDeep: "Hĺbkový",
@@ -407,7 +407,7 @@ export const translations: Record<Language, Dictionary> = {
     addExclusion: "Add Folder…",
     aboutSection: "About",
     aboutText:
-      "ShardClear 2.1.0 — native cross-platform Rust storage optimizer from the NullShard ecosystem with Apple Liquid Glass design and automatic GitHub updates.",
+      "ShardClear 2.1.1 — native cross-platform Rust storage optimizer from the NullShard ecosystem with Apple Liquid Glass design and automatic GitHub updates.",
     profileConservative: "Conservative",
     profileBalanced: "Balanced",
     profileDeep: "Deep",

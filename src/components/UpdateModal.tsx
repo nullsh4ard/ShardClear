@@ -288,7 +288,7 @@ export function UpdateModal({
               {t.updateUpToDate}
             </h3>
             <p style={{ margin: "0 0 18px", fontSize: 13.5, color: "var(--text-secondary)" }}>
-              ShardClear v{info?.currentVersion || "2.1.0"}
+              ShardClear v{info?.currentVersion || "2.1.1"}
             </p>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
               <button type="button" className="btn-glass" onClick={onOpenReleasePage}>

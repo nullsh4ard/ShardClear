@@ -236,22 +236,22 @@ pub fn score_large_file(
     }
 
     if category == FileCategory::Installer {
-        if in_downloads || modified_days_ago >= 14 {
+        if in_downloads {
             let score = if modified_days_ago >= 30 { 94 } else { 86 };
             return (
                 RiskLevel::Safe,
                 score,
                 true,
                 "reason_old_installer".to_string(),
-                format!("Installer unused for {modified_days_ago} days"),
+                format!("Installer in Downloads unused for {modified_days_ago} days"),
             );
         }
         return (
-            RiskLevel::Review,
-            70,
+            RiskLevel::Caution,
+            20,
             false,
             "reason_recent_installer".to_string(),
-            "Recent installer package".to_string(),
+            "Application executable outside Downloads".to_string(),
         );
     }
 
@@ -302,6 +302,249 @@ pub fn score_large_file(
         "reason_manual_review".to_string(),
         "Review before removing".to_string(),
     )
+}
+
+/// Returns true when path resides inside a user Downloads directory.
+pub fn is_in_user_downloads(path: &Path) -> bool {
+    let lower = path.to_string_lossy().to_lowercase();
+    lower.contains("\\downloads\\") || lower.contains("/downloads/")
+}
+
+/// Extensions belonging to installed apps, runtimes, drivers, or game assets
+/// that must NEVER appear in Duplicates or Large Files.
+pub fn is_app_or_runtime_extension(ext: &str) -> bool {
+    matches!(
+        ext.to_lowercase().as_str(),
+        "dll"
+            | "sys"
+            | "drv"
+            | "ocx"
+            | "cpl"
+            | "so"
+            | "dylib"
+            | "pyd"
+            | "node"
+            | "pak"
+            | "asar"
+            | "rlib"
+            | "rmeta"
+            | "lib"
+            | "a"
+            | "o"
+            | "obj"
+            | "pdb"
+            | "winmd"
+            | "tlb"
+            | "mui"
+            | "cat"
+            | "inf"
+            | "manifest"
+            | "wasm"
+            | "jar"
+            | "class"
+            | "pyc"
+            | "pyo"
+            | "vpk"
+            | "bsp"
+            | "upk"
+            | "uasset"
+            | "uexp"
+            | "ba2"
+            | "bsa"
+            | "esm"
+            | "esp"
+            | "pck"
+            | "ress"
+            | "bundle"
+            | "nupkg"
+            | "whl"
+    )
+}
+
+pub fn is_executable_or_installer_ext(ext: &str) -> bool {
+    matches!(
+        ext.to_lowercase().as_str(),
+        "exe"
+            | "msi"
+            | "msix"
+            | "dmg"
+            | "pkg"
+            | "deb"
+            | "rpm"
+            | "appimage"
+            | "bat"
+            | "cmd"
+            | "ps1"
+            | "sh"
+            | "com"
+            | "scr"
+    )
+}
+
+pub fn is_app_or_toolchain_dir_name(name: &str) -> bool {
+    let lower = name.to_lowercase();
+    if lower.ends_with(".app")
+        || lower.ends_with(".framework")
+        || lower.ends_with(".kext")
+        || lower.ends_with(".plugin")
+        || lower.ends_with(".appex")
+    {
+        return true;
+    }
+
+    matches!(
+        lower.as_str(),
+        "appdata"
+            | "programdata"
+            | "program files"
+            | "program files (x86)"
+            | "windows"
+            | "applications"
+            | "library"
+            | "programs"
+            | "games"
+            | "steam"
+            | "steamlibrary"
+            | "steamapps"
+            | "epic games"
+            | "riot games"
+            | "xboxgames"
+            | "ea games"
+            | "origin games"
+            | "gog games"
+            | "ubisoft"
+            | "battle.net"
+            | "blizzard"
+            | "scoop"
+            | "chocolatey"
+            | "winget"
+            | "node_modules"
+            | "target"
+            | ".venv"
+            | "venv"
+            | "site-packages"
+            | "dist-packages"
+            | ".cargo"
+            | ".rustup"
+            | ".gradle"
+            | ".m2"
+            | ".npm"
+            | ".yarn"
+            | ".pnpm"
+            | ".nvm"
+            | ".pyenv"
+            | ".conda"
+            | ".vscode"
+            | ".idea"
+            | ".gemini"
+            | ".cursor"
+            | "android"
+            | "sdk"
+            | "jdk"
+            | "jre"
+            | "dotnet"
+            | "mingw"
+            | "msys64"
+            | "cygwin"
+            | "llvm"
+            | "_commonredist"
+            | "redist"
+            | "swiftshader"
+            | "locales"
+            | "frameworks"
+    )
+}
+
+/// Checks directory components strictly below `scan_root` against `is_app_or_toolchain_dir_name`.
+pub fn is_app_dir_below_root(dir_path: &Path, scan_root: &Path) -> bool {
+    let rel = dir_path.strip_prefix(scan_root).unwrap_or(dir_path);
+    for comp in rel.components() {
+        if let std::path::Component::Normal(os_str) = comp {
+            if let Some(s) = os_str.to_str() {
+                if is_app_or_toolchain_dir_name(s) {
+                    return true;
+                }
+            }
+        }
+    }
+    false
+}
+
+/// Heuristic: detects whether a folder holds an installed or portable application
+/// (contains `.dll`, `.so`, `.dylib`, `.pak`, `.asar`, or uninstaller binaries).
+/// Top-level personal user folders (Downloads, Desktop, etc.) are never flagged as app folders.
+pub fn folder_looks_like_installed_app(dir: &Path) -> bool {
+    if let Some(name) = dir.file_name().and_then(|n| n.to_str()) {
+        let lower = name.to_lowercase();
+        if matches!(
+            lower.as_str(),
+            "downloads" | "desktop" | "documents" | "pictures" | "videos" | "music"
+        ) {
+            return false;
+        }
+    }
+
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return false;
+    };
+
+    for entry in rd.take(120).flatten() {
+        let p = entry.path();
+        if !p.is_file() {
+            continue;
+        }
+        if let Some(fname) = p.file_name().and_then(|n| n.to_str()) {
+            let fl = fname.to_lowercase();
+            if matches!(fl.as_str(), "unins000.exe" | "uninstall.exe") {
+                return true;
+            }
+        }
+        if let Some(ext) = p.extension().and_then(|e| e.to_str()) {
+            if matches!(
+                ext.to_lowercase().as_str(),
+                "dll" | "so" | "dylib" | "pak" | "asar"
+            ) {
+                return true;
+            }
+        }
+    }
+
+    false
+}
+
+/// Strict safety gate for duplicate candidate files:
+/// - Never matches protected OS paths, app/toolchain subdirs, or `.dll`/runtime files anywhere.
+/// - Executables/installers (`.exe`, `.msi`, `.dmg`, etc.) are ONLY allowed inside `Downloads`
+///   and never inside an installed/portable app folder.
+pub fn is_safe_duplicate_candidate(
+    path: &Path,
+    scan_root: &Path,
+    custom_exclusions: &[String],
+) -> bool {
+    if is_path_protected(path, custom_exclusions) {
+        return false;
+    }
+
+    let parent = path.parent().unwrap_or(path);
+    if is_app_dir_below_root(parent, scan_root) {
+        return false;
+    }
+
+    let ext = path
+        .extension()
+        .and_then(|e| e.to_str())
+        .unwrap_or("")
+        .to_lowercase();
+
+    if is_app_or_runtime_extension(&ext) {
+        return false;
+    }
+
+    if is_executable_or_installer_ext(&ext) {
+        return is_in_user_downloads(path) && !folder_looks_like_installed_app(parent);
+    }
+
+    !folder_looks_like_installed_app(parent)
 }
 
 /// Picks the best canonical copy index to KEEP inside a duplicate group.

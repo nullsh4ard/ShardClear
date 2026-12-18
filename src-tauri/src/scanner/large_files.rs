@@ -6,7 +6,11 @@ use tauri::{AppHandle, Emitter};
 use walkdir::WalkDir;
 
 use crate::models::{LargeFileItem, ScanProgressEvent};
-use crate::safety::{classify_extension, is_path_protected, score_large_file, should_skip_scan_dir};
+use crate::safety::{
+    classify_extension, folder_looks_like_installed_app, is_app_dir_below_root,
+    is_app_or_runtime_extension, is_in_user_downloads, is_path_protected, score_large_file,
+    should_skip_scan_dir,
+};
 
 pub fn scan_large_files_in_path(
     root: &Path,
@@ -33,7 +37,10 @@ pub fn scan_large_files_in_path(
                 return true;
             }
             if e.file_type().is_dir() {
-                return !should_skip_scan_dir(e.path(), custom_exclusions);
+                let dir = e.path();
+                return !should_skip_scan_dir(dir, custom_exclusions)
+                    && !is_app_dir_below_root(dir, root)
+                    && !folder_looks_like_installed_app(dir);
             }
             true
         });
@@ -68,6 +75,13 @@ pub fn scan_large_files_in_path(
                     .and_then(|e| e.to_str())
                     .unwrap_or("")
                     .to_lowercase();
+                if is_app_or_runtime_extension(&ext) {
+                    continue;
+                }
+                let parent_dir = path.parent().unwrap_or(path);
+                if !is_in_user_downloads(path) && folder_looks_like_installed_app(parent_dir) {
+                    continue;
+                }
                 let category = classify_extension(&ext);
                 let (risk, smart_score, smart_selected, reason_key, reason_detail) =
                     score_large_file(path, size, modified_days_ago, category);
