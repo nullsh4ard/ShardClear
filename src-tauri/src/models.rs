@@ -211,12 +211,53 @@ pub struct CleanHistoryEntry {
     pub target_path: String,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+fn default_true() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PersistedState {
     pub exclusions: Vec<String>,
     pub history: Vec<CleanHistoryEntry>,
     pub lifetime_freed_bytes: u64,
+    #[serde(default = "default_true")]
+    pub auto_check_updates: bool,
+}
+
+impl Default for PersistedState {
+    fn default() -> Self {
+        Self {
+            exclusions: Vec::new(),
+            history: Vec::new(),
+            lifetime_freed_bytes: 0,
+            auto_check_updates: true,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateCheckResult {
+    pub current_version: String,
+    pub latest_version: String,
+    pub update_available: bool,
+    pub release_name: String,
+    pub release_notes: String,
+    pub published_at: String,
+    pub release_url: String,
+    pub asset_name: Option<String>,
+    pub asset_download_url: Option<String>,
+    pub asset_size_bytes: u64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateDownloadProgress {
+    pub downloaded_bytes: u64,
+    pub total_bytes: u64,
+    pub percent: u8,
+    pub asset_name: String,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

@@ -124,6 +124,21 @@ export interface Dictionary {
   diskLensDesc: string;
   diskLensBack: string;
   diskLensItems: string;
+  updateSectionTitle: string;
+  updateCurrentVersion: string;
+  updateAutoCheckLabel: string;
+  updateCheckBtn: string;
+  updateChecking: string;
+  updateUpToDate: string;
+  updateAvailableBadge: string;
+  updateAvailablePill: string;
+  updateModalTitle: string;
+  updateInstallNow: string;
+  updateOpenGithub: string;
+  updateDownloading: string;
+  updateNoNotes: string;
+  updateInstallHint: string;
+  updateRetry: string;
   reasons: Record<string, string>;
   stages: Record<string, string>;
 }
@@ -132,7 +147,7 @@ export const translations: Record<Language, Dictionary> = {
   sk: {
     appName: "ShardClear",
     ecosystem: "by NullShard",
-    versionBadge: "v2.0 Liquid Glass",
+    versionBadge: "v2.1 Liquid Glass",
     navOverview: "Smart Scan",
     navJunk: "Systém & Cache",
     navLargeFiles: "Veľké súbory",
@@ -233,7 +248,7 @@ export const translations: Record<Language, Dictionary> = {
     addExclusion: "Pridať priečinok…",
     aboutSection: "O aplikácii",
     aboutText:
-      "ShardClear 2.0.0 — natívna multiplatformová aplikácia v Ruste z ekosystému NullShard s dizajnom Apple Liquid Glass.",
+      "ShardClear 2.1.0 — natívna multiplatformová aplikácia v Ruste z ekosystému NullShard s dizajnom Apple Liquid Glass a automatickými aktualizáciami z GitHubu.",
     profileConservative: "Konzervatívny",
     profileBalanced: "Vyvážený",
     profileDeep: "Hĺbkový",
@@ -253,6 +268,21 @@ export const translations: Record<Language, Dictionary> = {
     diskLensDesc: "Klikni na priečinok pre hĺbkový náhľad alebo ho označ na vyčistenie",
     diskLensBack: "O úroveň vyššie",
     diskLensItems: "súborov",
+    updateSectionTitle: "Aktualizácie (GitHub)",
+    updateCurrentVersion: "Nainštalovaná verzia",
+    updateAutoCheckLabel: "Automaticky kontrolovať pri spustení",
+    updateCheckBtn: "Skontrolovať aktualizácie",
+    updateChecking: "Kontrolujem GitHub Releases…",
+    updateUpToDate: "Máš najnovšiu verziu",
+    updateAvailableBadge: "Dostupná verzia",
+    updateAvailablePill: "Aktualizácia",
+    updateModalTitle: "Dostupná nová verzia ShardClear",
+    updateInstallNow: "Stiahnuť a nainštalovať",
+    updateOpenGithub: "Otvoriť GitHub Release",
+    updateDownloading: "Sťahujem inštalátor…",
+    updateNoNotes: "Nová verzia obsahuje vylepšenia a opravy chýb.",
+    updateInstallHint: "Po stiahnutí sa spustí inštalátor, ktorý plynulo aktualizuje aplikáciu.",
+    updateRetry: "Skúsiť znova",
     reasons: {
       reason_cache_artifact: "Dočasný alebo build cache súbor",
       reason_old_installer: "Starší inštalátor — pravdepodobne už nainštalovaný",
@@ -276,7 +306,7 @@ export const translations: Record<Language, Dictionary> = {
   en: {
     appName: "ShardClear",
     ecosystem: "by NullShard",
-    versionBadge: "v2.0 Liquid Glass",
+    versionBadge: "v2.1 Liquid Glass",
     navOverview: "Smart Scan",
     navJunk: "System & Cache",
     navLargeFiles: "Large Files",
@@ -377,7 +407,7 @@ export const translations: Record<Language, Dictionary> = {
     addExclusion: "Add Folder…",
     aboutSection: "About",
     aboutText:
-      "ShardClear 2.0.0 — native cross-platform Rust storage optimizer from the NullShard ecosystem with Apple Liquid Glass design.",
+      "ShardClear 2.1.0 — native cross-platform Rust storage optimizer from the NullShard ecosystem with Apple Liquid Glass design and automatic GitHub updates.",
     profileConservative: "Conservative",
     profileBalanced: "Balanced",
     profileDeep: "Deep",
@@ -397,6 +427,21 @@ export const translations: Record<Language, Dictionary> = {
     diskLensDesc: "Click any folder to drill down or select heavy items directly",
     diskLensBack: "Up one level",
     diskLensItems: "files",
+    updateSectionTitle: "Updates (GitHub)",
+    updateCurrentVersion: "Installed version",
+    updateAutoCheckLabel: "Automatically check on startup",
+    updateCheckBtn: "Check for Updates",
+    updateChecking: "Checking GitHub Releases…",
+    updateUpToDate: "You are up to date",
+    updateAvailableBadge: "Update available",
+    updateAvailablePill: "Update",
+    updateModalTitle: "New ShardClear Update Available",
+    updateInstallNow: "Download & Install",
+    updateOpenGithub: "Open GitHub Release",
+    updateDownloading: "Downloading installer…",
+    updateNoNotes: "Includes performance improvements and stability fixes.",
+    updateInstallHint: "Once downloaded, the installer launches to upgrade ShardClear cleanly.",
+    updateRetry: "Try Again",
     reasons: {
       reason_cache_artifact: "Temporary or build cache artifact",
       reason_old_installer: "Old installer package — likely already installed",

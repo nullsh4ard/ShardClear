@@ -1,7 +1,7 @@
-# ShardClear v2.0 — NullShard
+# ShardClear v2.1 — NullShard
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.0.0_Liquid_Glass-0071E3.svg)](#)
+[![Version](https://img.shields.io/badge/Version-2.1.0_Auto_Updater-0071E3.svg)](#)
 [![Built with Rust & Tauri v2](https://img.shields.io/badge/Built%20with-Rust%20%2B%20Tauri%20v2-1D1D1F.svg)](https://v2.tauri.app/)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20(Intel%20%26%20Apple%20Silicon)%20%7C%20Linux-1D1D1F.svg)](#packaging--installers)
 
@@ -9,7 +9,10 @@
 
 ---
 
-## What's New in v2.0.0 — Full Apple Liquid Glass Edition
+## What's New in v2.1.0
+- **Automatic GitHub Updater** — Checks `github.com/nullsh4ard/ShardClear/releases` automatically on startup and on demand, displays release notes in a Liquid Glass sheet, downloads the matching platform installer (`*-setup.exe` on Windows, `aarch64`/`x64` `.dmg` on macOS, `.AppImage`/`.deb`/`.rpm` on Linux) with live progress, and launches it directly for seamless upgrades.
+
+## Highlights from v2.0.0 — Full Apple Liquid Glass Edition
 - **Floating Detached Liquid Glass UI** — Detached translucent glass sidebar, scrolling under floating title & Spotlight (`Ctrl+K` / `⌘K`) capsules, optical caustic studio backdrop, cursor-tracked specular glass highlights, and native macOS `hudWindow` vibrancy.
 - **Disk Lens (Visual Storage Map)** — Interactive proportional folder treemap + ranked drill-down explorer to find what consumes your drive space in seconds.
 - **Dev Artifacts Scanner** — Safely detects rebuildable developer build folders (`target` next to `Cargo.toml`, `node_modules` next to `package.json`, `.venv`, `.next`, `DerivedData`) with project inactivity tracking.

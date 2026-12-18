@@ -11,9 +11,10 @@ import {
   Sun,
   Moon,
   Monitor,
+  ArrowUpCircle,
 } from "lucide-react";
 import type { Dictionary, Language, ThemeMode } from "../i18n";
-import type { NavTab } from "../types";
+import type { NavTab, UpdateCheckResult } from "../types";
 import { formatBytes } from "../utils/format";
 
 interface SidebarProps {
@@ -25,6 +26,8 @@ interface SidebarProps {
   lang: Language;
   onLangChange: (lang: Language) => void;
   onOpenSettings: () => void;
+  updateInfo: UpdateCheckResult | null;
+  onOpenUpdateModal: () => void;
   badges: Partial<Record<NavTab, number>>;
   isMac: boolean;
 }
@@ -38,6 +41,8 @@ export function Sidebar({
   lang,
   onLangChange,
   onOpenSettings,
+  updateInfo,
+  onOpenUpdateModal,
   badges,
   isMac,
 }: SidebarProps) {
@@ -120,7 +125,7 @@ export function Sidebar({
                 letterSpacing: "0.01em",
               }}
             >
-              {t.ecosystem} · 2.0
+              {t.ecosystem} · 2.1
             </div>
           </div>
         </div>
@@ -189,6 +194,34 @@ export function Sidebar({
 
       {/* Bottom Controls */}
       <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+        {updateInfo?.updateAvailable && (
+          <button
+            type="button"
+            onClick={onOpenUpdateModal}
+            style={{
+              width: "100%",
+              border: "1px solid color-mix(in srgb, var(--accent) 32%, transparent)",
+              borderRadius: 14,
+              padding: "8px 11px",
+              background: "var(--accent-soft)",
+              color: "var(--accent)",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 8,
+              fontSize: 12.2,
+              fontWeight: 650,
+              cursor: "pointer",
+            }}
+          >
+            <span style={{ display: "flex", alignItems: "center", gap: 7 }}>
+              <ArrowUpCircle size={15} />
+              <span>{t.updateAvailablePill}</span>
+            </span>
+            <span className="tabular-nums">v{updateInfo.latestVersion}</span>
+          </button>
+        )}
+
         <div className="segmented-track" style={{ width: "100%", justifyContent: "space-between" }}>
           <button
             type="button"

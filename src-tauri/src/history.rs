@@ -78,6 +78,7 @@ mod tests {
             exclusions: vec!["D:\\Vault".to_string()],
             history: vec![],
             lifetime_freed_bytes: 0,
+            auto_check_updates: true,
         };
         let report = CleanReport {
             freed_bytes: 512_000_000,

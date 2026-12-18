@@ -4,6 +4,7 @@ pub mod history;
 pub mod models;
 pub mod safety;
 pub mod scanner;
+pub mod updater;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -16,7 +17,7 @@ use tauri::{AppHandle, Emitter, State};
 use models::{
     CleanReport, DevProjectArtifact, DriveInfo, DuplicateScanResult, InstalledApp, JunkCategory,
     LargeFileItem, PersistedState, PhotoScanResult, ScanProgressEvent, SmartScanSummary,
-    StorageNode, SystemSummary, TrashInfo,
+    StorageNode, SystemSummary, TrashInfo, UpdateCheckResult,
 };
 
 pub struct AppState {
@@ -500,6 +501,39 @@ fn uninstall_app(uninstall_command: String, install_location: String) -> Result<
     cleaner::launch_app_uninstaller(&uninstall_command, &install_location)
 }
 
+#[tauri::command]
+fn get_app_version() -> String {
+    env!("CARGO_PKG_VERSION").to_string()
+}
+
+#[tauri::command]
+async fn check_for_updates() -> Result<UpdateCheckResult, String> {
+    updater::check_for_updates().await
+}
+
+#[tauri::command]
+async fn download_and_install_update(
+    download_url: String,
+    asset_name: String,
+    launch_and_exit: bool,
+    app: AppHandle,
+) -> Result<String, String> {
+    updater::download_and_install_update(download_url, asset_name, launch_and_exit, app).await
+}
+
+#[tauri::command]
+fn open_release_url(url: String) -> Result<(), String> {
+    updater::open_release_url(&url)
+}
+
+#[tauri::command]
+fn set_auto_check_updates(enabled: bool, state: State<'_, AppState>) {
+    if let Ok(mut guard) = state.persisted.lock() {
+        guard.auto_check_updates = enabled;
+        history::save_state(&guard);
+    }
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -526,6 +560,11 @@ pub fn run() {
             clean_items,
             reveal_in_explorer,
             uninstall_app,
+            get_app_version,
+            check_for_updates,
+            download_and_install_update,
+            open_release_url,
+            set_auto_check_updates,
         ])
         .run(tauri::generate_context!())
         .expect("error while running ShardClear");

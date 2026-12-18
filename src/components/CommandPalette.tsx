@@ -9,6 +9,7 @@ import {
   Settings,
   ArrowRight,
   File,
+  RefreshCw,
 } from "lucide-react";
 import type { Dictionary } from "../i18n";
 import type { InstalledApp, LargeFileItem, NavTab } from "../types";
@@ -22,6 +23,7 @@ interface CommandPaletteProps {
   onToggleTheme: () => void;
   onEmptyTrash: () => void;
   onOpenSettings: () => void;
+  onCheckUpdates: () => void;
   onRevealFile: (path: string) => void;
   largeFiles: LargeFileItem[] | null;
   apps: InstalledApp[] | null;
@@ -44,6 +46,7 @@ export function CommandPalette({
   onToggleTheme,
   onEmptyTrash,
   onOpenSettings,
+  onCheckUpdates,
   onRevealFile,
   largeFiles,
   apps,
@@ -100,6 +103,16 @@ export function CommandPalette({
         action: () => {
           onClose();
           onEmptyTrash();
+        },
+      },
+      {
+        id: "act_updates",
+        label: t.updateCheckBtn,
+        sub: t.updateSectionTitle,
+        icon: <RefreshCw size={15} />,
+        action: () => {
+          onClose();
+          onCheckUpdates();
         },
       },
       {

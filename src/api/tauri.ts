@@ -16,6 +16,8 @@ import type {
   StorageNode,
   SystemSummary,
   TrashInfo,
+  UpdateCheckResult,
+  UpdateDownloadProgress,
 } from "../types";
 
 export function isTauri(): boolean {
@@ -241,6 +243,7 @@ export async function getPersistedStats(): Promise<PersistedState> {
       exclusions: [],
       history: [],
       lifetimeFreedBytes: 18.4 * GB,
+      autoCheckUpdates: true,
     };
   }
   return invoke<PersistedState>("get_persisted_stats");
@@ -345,4 +348,62 @@ export async function onScanProgress(
 ): Promise<UnlistenFn> {
   if (!isTauri()) return () => {};
   return listen<ScanProgressEvent>("scan-progress", (event) => cb(event.payload));
+}
+
+export async function getAppVersion(): Promise<string> {
+  if (!isTauri()) return "2.1.0";
+  return invoke<string>("get_app_version");
+}
+
+export async function checkForUpdates(): Promise<UpdateCheckResult> {
+  if (!isTauri()) {
+    return {
+      currentVersion: "2.1.0",
+      latestVersion: "2.1.0",
+      updateAvailable: false,
+      releaseName: "ShardClear v2.1.0",
+      releaseNotes: "Automatic GitHub Updater & Liquid Glass refinements.",
+      publishedAt: "",
+      releaseUrl: "https://github.com/nullsh4ard/ShardClear/releases",
+      assetName: null,
+      assetDownloadUrl: null,
+      assetSizeBytes: 0,
+    };
+  }
+  return invoke<UpdateCheckResult>("check_for_updates");
+}
+
+export async function downloadAndInstallUpdate(
+  downloadUrl: string,
+  assetName: string,
+  launchAndExit = true
+): Promise<string> {
+  if (!isTauri()) return "";
+  return invoke<string>("download_and_install_update", {
+    downloadUrl,
+    assetName,
+    launchAndExit,
+  });
+}
+
+export async function openReleaseUrl(url: string): Promise<void> {
+  if (!isTauri()) {
+    window.open(url, "_blank", "noopener,noreferrer");
+    return;
+  }
+  return invoke("open_release_url", { url });
+}
+
+export async function setAutoCheckUpdates(enabled: boolean): Promise<void> {
+  if (!isTauri()) return;
+  return invoke("set_auto_check_updates", { enabled });
+}
+
+export async function onUpdateDownloadProgress(
+  cb: (ev: UpdateDownloadProgress) => void
+): Promise<UnlistenFn> {
+  if (!isTauri()) return () => {};
+  return listen<UpdateDownloadProgress>("update-download-progress", (event) =>
+    cb(event.payload)
+  );
 }

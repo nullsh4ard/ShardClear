@@ -61,6 +61,6 @@ jobs:
           tagName: v__VERSION__
           releaseName: "ShardClear v__VERSION__"
           releaseBody: "Cross-platform native installers for Windows, macOS (Intel & Apple Silicon), and Linux."
-          releaseDraft: true
+          releaseDraft: false
           prerelease: false
           args: ${{ matrix.args }}

@@ -1,6 +1,6 @@
 [package]
 name = "shardclear"
-version = "2.0.0"
+version = "2.1.0"
 description = "ShardClear by NullShard — Intelligent Disk Cleaner & Storage Optimizer"
 authors = ["NullShard"]
 edition = "2021"
@@ -26,6 +26,7 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 base64 = "0.22"
 dirs = "6"
 tokio = { version = "1", features = ["rt-multi-thread", "sync"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 
 [target.'cfg(windows)'.dependencies]
 winreg = "0.55"

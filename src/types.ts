@@ -168,6 +168,27 @@ export interface PersistedState {
   exclusions: string[];
   history: CleanHistoryEntry[];
   lifetimeFreedBytes: number;
+  autoCheckUpdates: boolean;
+}
+
+export interface UpdateCheckResult {
+  currentVersion: string;
+  latestVersion: string;
+  updateAvailable: boolean;
+  releaseName: string;
+  releaseNotes: string;
+  publishedAt: string;
+  releaseUrl: string;
+  assetName: string | null;
+  assetDownloadUrl: string | null;
+  assetSizeBytes: number;
+}
+
+export interface UpdateDownloadProgress {
+  downloadedBytes: number;
+  totalBytes: number;
+  percent: number;
+  assetName: string;
 }
 
 export interface SmartScanSummary {

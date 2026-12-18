@@ -1,5 +1,6 @@
-import { FolderPlus, X, Trash2, Sun, Moon, Monitor, Shield } from "lucide-react";
+import { FolderPlus, X, Trash2, Sun, Moon, Monitor, Shield, RefreshCw } from "lucide-react";
 import type { Dictionary, Language, ThemeMode } from "../i18n";
+import type { UpdateCheckResult } from "../types";
 
 interface SettingsModalProps {
   open: boolean;
@@ -14,6 +15,12 @@ interface SettingsModalProps {
   exclusions: string[];
   onAddExclusion: () => void;
   onRemoveExclusion: (path: string) => void;
+  appVersion: string;
+  autoCheckUpdates: boolean;
+  onAutoCheckUpdatesChange: (val: boolean) => void;
+  updateInfo: UpdateCheckResult | null;
+  checkingUpdates: boolean;
+  onCheckUpdatesNow: () => void;
 }
 
 export function SettingsModal({
@@ -29,6 +36,12 @@ export function SettingsModal({
   exclusions,
   onAddExclusion,
   onRemoveExclusion,
+  appVersion,
+  autoCheckUpdates,
+  onAutoCheckUpdatesChange,
+  updateInfo,
+  checkingUpdates,
+  onCheckUpdatesNow,
 }: SettingsModalProps) {
   if (!open) return null;
 
@@ -231,6 +244,63 @@ export function SettingsModal({
                 ))}
               </div>
             )}
+          </div>
+
+          {/* Updates */}
+          <div style={sectionBox}>
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 10,
+                marginBottom: 10,
+              }}
+            >
+              <div>
+                <div style={{ ...sectionTitle, marginBottom: 2 }}>{t.updateSectionTitle}</div>
+                <div style={{ fontSize: 12, color: "var(--text-secondary)" }}>
+                  {t.updateCurrentVersion}: <strong className="tabular-nums">v{appVersion}</strong>
+                  {updateInfo?.updateAvailable ? (
+                    <span className="badge badge-accent" style={{ marginLeft: 8 }}>
+                      {t.updateAvailableBadge}: v{updateInfo.latestVersion}
+                    </span>
+                  ) : updateInfo ? (
+                    <span className="badge badge-safe" style={{ marginLeft: 8 }}>
+                      {t.updateUpToDate}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              <button
+                type="button"
+                className="btn-glass"
+                onClick={onCheckUpdatesNow}
+                disabled={checkingUpdates}
+              >
+                <RefreshCw size={13} />
+                <span>{t.updateCheckBtn}</span>
+              </button>
+            </div>
+
+            <label
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: 9,
+                fontSize: 12.5,
+                color: "var(--text-secondary)",
+                cursor: "pointer",
+              }}
+            >
+              <input
+                type="checkbox"
+                className="glass-checkbox"
+                checked={autoCheckUpdates}
+                onChange={(e) => onAutoCheckUpdatesChange(e.target.checked)}
+              />
+              <span>{t.updateAutoCheckLabel}</span>
+            </label>
           </div>
 
           {/* About */}

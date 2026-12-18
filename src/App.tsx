@@ -2,8 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 import {
   cancelScan,
+  checkForUpdates,
   cleanItems,
+  downloadAndInstallUpdate,
   emptyOsTrash,
+  getAppVersion,
   getDrives,
   getExclusions,
   getPersistedStats,
@@ -11,6 +14,8 @@ import {
   getTrashInfo,
   isTauri,
   onScanProgress,
+  onUpdateDownloadProgress,
+  openReleaseUrl,
   pickFolderDialog,
   revealInExplorer,
   runSmartScan,
@@ -21,6 +26,7 @@ import {
   scanLargeFiles,
   scanPhotos,
   scanStorageMap,
+  setAutoCheckUpdates as saveAutoCheckUpdates,
   setExclusions as saveExclusions,
   uninstallApp,
 } from "./api/tauri";
@@ -31,6 +37,7 @@ import { SelectionDock } from "./components/SelectionDock";
 import { SettingsModal } from "./components/SettingsModal";
 import { Sidebar } from "./components/Sidebar";
 import { Titlebar } from "./components/Titlebar";
+import { UpdateModal } from "./components/UpdateModal";
 import { translations, type Language, type ThemeMode } from "./i18n";
 import type {
   CleanReport,
@@ -49,6 +56,8 @@ import type {
   StorageNode,
   SystemSummary,
   TrashInfo,
+  UpdateCheckResult,
+  UpdateDownloadProgress,
 } from "./types";
 import { AppsView } from "./views/AppsView";
 import { DevJunkView } from "./views/DevJunkView";
@@ -79,7 +88,15 @@ export function App() {
     exclusions: [],
     history: [],
     lifetimeFreedBytes: 0,
+    autoCheckUpdates: true,
   });
+  const [appVersion, setAppVersion] = useState<string>("2.1.0");
+  const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
+  const [updateModalOpen, setUpdateModalOpen] = useState(false);
+  const [checkingUpdates, setCheckingUpdates] = useState(false);
+  const [downloadingUpdate, setDownloadingUpdate] = useState(false);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const [updateProgress, setUpdateProgress] = useState<UpdateDownloadProgress | null>(null);
   const [trashInfo, setTrashInfo] = useState<TrashInfo>({
     sizeBytes: 0,
     itemCount: 0,
@@ -173,14 +190,69 @@ export function App() {
     refreshSystemSnapshot();
     getSystemInfo().then(setSystemInfo);
     getExclusions().then(setExclusionsState);
+    getAppVersion().then(setAppVersion);
   }, [refreshSystemSnapshot]);
+
+  // Background GitHub update check on startup
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      if (persistedStats.autoCheckUpdates) {
+        checkForUpdates()
+          .then((res) => setUpdateInfo(res))
+          .catch(() => {});
+      }
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [persistedStats.autoCheckUpdates]);
+
+  const handleCheckUpdates = async (openModal = true) => {
+    if (openModal) setUpdateModalOpen(true);
+    setCheckingUpdates(true);
+    setUpdateError(null);
+    try {
+      const res = await checkForUpdates();
+      setUpdateInfo(res);
+    } catch (err) {
+      setUpdateError(String(err));
+    } finally {
+      setCheckingUpdates(false);
+    }
+  };
+
+  const handleInstallUpdate = async () => {
+    if (!updateInfo?.assetDownloadUrl || !updateInfo.assetName) return;
+    setDownloadingUpdate(true);
+    setUpdateError(null);
+    setUpdateProgress({
+      downloadedBytes: 0,
+      totalBytes: updateInfo.assetSizeBytes,
+      percent: 0,
+      assetName: updateInfo.assetName,
+    });
+    try {
+      await downloadAndInstallUpdate(
+        updateInfo.assetDownloadUrl,
+        updateInfo.assetName,
+        true
+      );
+      setDownloadingUpdate(false);
+    } catch (err) {
+      setUpdateError(String(err));
+      setDownloadingUpdate(false);
+    }
+  };
 
   useEffect(() => {
     let unlistenScan: (() => void) | undefined;
     let unlistenClean: (() => void) | undefined;
+    let unlistenUpdate: (() => void) | undefined;
 
     onScanProgress((ev) => setScanProgress(ev)).then((fn) => {
       unlistenScan = fn;
+    });
+
+    onUpdateDownloadProgress((ev) => setUpdateProgress(ev)).then((fn) => {
+      unlistenUpdate = fn;
     });
 
     if (isTauri()) {
@@ -195,6 +267,7 @@ export function App() {
     return () => {
       unlistenScan?.();
       unlistenClean?.();
+      unlistenUpdate?.();
     };
   }, []);
 
@@ -526,6 +599,8 @@ export function App() {
         lang={lang}
         onLangChange={setLang}
         onOpenSettings={() => setSettingsOpen(true)}
+        updateInfo={updateInfo}
+        onOpenUpdateModal={() => setUpdateModalOpen(true)}
         badges={badges}
         isMac={isMac}
       />
@@ -788,6 +863,36 @@ export function App() {
         exclusions={exclusions}
         onAddExclusion={handleAddExclusion}
         onRemoveExclusion={handleRemoveExclusion}
+        appVersion={appVersion}
+        autoCheckUpdates={persistedStats.autoCheckUpdates}
+        onAutoCheckUpdatesChange={async (val) => {
+          setPersistedStats((prev) => ({ ...prev, autoCheckUpdates: val }));
+          await saveAutoCheckUpdates(val);
+        }}
+        updateInfo={updateInfo}
+        checkingUpdates={checkingUpdates}
+        onCheckUpdatesNow={() => {
+          setSettingsOpen(false);
+          handleCheckUpdates(true);
+        }}
+      />
+
+      <UpdateModal
+        open={updateModalOpen}
+        onClose={() => setUpdateModalOpen(false)}
+        checking={checkingUpdates}
+        downloading={downloadingUpdate}
+        error={updateError}
+        info={updateInfo}
+        progress={updateProgress}
+        onRecheck={() => handleCheckUpdates(true)}
+        onInstall={handleInstallUpdate}
+        onOpenReleasePage={() =>
+          openReleaseUrl(
+            updateInfo?.releaseUrl || "https://github.com/nullsh4ard/ShardClear/releases"
+          )
+        }
+        t={t}
       />
 
       <CommandPalette
@@ -798,6 +903,7 @@ export function App() {
         onToggleTheme={() => setThemeMode((p) => (p === "dark" ? "light" : "dark"))}
         onEmptyTrash={handleEmptyTrash}
         onOpenSettings={() => setSettingsOpen(true)}
+        onCheckUpdates={() => handleCheckUpdates(true)}
         onRevealFile={(p) => revealInExplorer(p)}
         largeFiles={largeFiles}
         apps={apps}
