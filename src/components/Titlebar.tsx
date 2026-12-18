@@ -1,5 +1,5 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Minus, Square, X, HardDrive, Search } from "lucide-react";
+import { Minus, Square, X, Search } from "lucide-react";
 import { isTauri } from "../api/tauri";
 
 interface TitlebarProps {
@@ -30,179 +30,138 @@ export function Titlebar({
   return (
     <header
       data-tauri-drag-region
+      className="toolbar glass glass-text"
+      data-refract="0.9"
+      data-refract-bezel="14"
+      data-refract-blur="12"
       style={{
-        position: "absolute",
-        top: 12,
-        left: 20,
-        right: 20,
-        height: 44,
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        zIndex: 25,
-        pointerEvents: "none",
+        margin: "8px 16px -58px",
       }}
     >
+      {/* Leading two-line title block (Apple macOS Tahoe toolbar style) */}
       <div
         data-tauri-drag-region
         style={{
           display: "flex",
-          alignItems: "center",
-          gap: 10,
+          flexDirection: "column",
+          lineHeight: 1.2,
           minWidth: 0,
-          pointerEvents: "auto",
         }}
       >
-        <div
+        <strong
           data-tauri-drag-region
-          className="glass-header-pill"
           style={{
-            padding: "6px 14px",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 10,
+            fontSize: "var(--t-subhead)",
+            fontWeight: 600,
+            color: "var(--label)",
+            whiteSpace: "nowrap",
           }}
         >
+          {sectionTitle}
+        </strong>
+        {activeTarget && (
           <span
             data-tauri-drag-region
             style={{
-              fontSize: 13.5,
-              fontWeight: 650,
-              letterSpacing: "-0.015em",
-              color: "var(--text-primary)",
+              fontSize: "var(--t-caption-1)",
+              color: "var(--label-2)",
+              whiteSpace: "nowrap",
+              overflow: "hidden",
+              textOverflow: "ellipsis",
+              maxWidth: 260,
             }}
           >
-            {sectionTitle}
+            {activeTarget}
           </span>
-
-          {activeTarget && (
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: 5,
-                paddingLeft: 9,
-                borderLeft: "1px solid var(--border-glass)",
-                fontSize: 11.5,
-                color: "var(--text-secondary)",
-                maxWidth: 220,
-                overflow: "hidden",
-                textOverflow: "ellipsis",
-                whiteSpace: "nowrap",
-              }}
-            >
-              <HardDrive size={12} />
-              <span style={{ overflow: "hidden", textOverflow: "ellipsis" }}>
-                {activeTarget}
-              </span>
-            </span>
-          )}
-        </div>
-      </div>
-
-      <div
-        style={{
-          display: "flex",
-          alignItems: "center",
-          gap: 8,
-          pointerEvents: "auto",
-        }}
-      >
-        <button
-          type="button"
-          onClick={onOpenSpotlight}
-          className="glass-header-pill"
-          style={{
-            padding: "6px 12px",
-            display: "inline-flex",
-            alignItems: "center",
-            gap: 8,
-            cursor: "pointer",
-            color: "var(--text-secondary)",
-            fontSize: 12,
-            fontWeight: 500,
-          }}
-        >
-          <Search size={13} />
-          <span>{spotlightLabel}</span>
-          <kbd
-            style={{
-              fontSize: 10.5,
-              padding: "1px 6px",
-              borderRadius: 6,
-              background: "var(--glass-subtle)",
-              border: "1px solid var(--border-glass)",
-              color: "var(--text-tertiary)",
-              fontFamily: "inherit",
-            }}
-          >
-            {isMac ? "⌘K" : "Ctrl K"}
-          </kbd>
-        </button>
-
-        {!isMac && (
-          <div
-            className="glass-header-pill"
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              padding: "3px 4px",
-              gap: 2,
-            }}
-          >
-            <button
-              type="button"
-              aria-label="Minimize"
-              onClick={handleMinimize}
-              style={winBtnStyle}
-              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--glass-subtle-hover)")}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-            >
-              <Minus size={13} />
-            </button>
-            <button
-              type="button"
-              aria-label="Maximize"
-              onClick={handleMaximize}
-              style={winBtnStyle}
-              onMouseEnter={(e) => (e.currentTarget.style.background = "var(--glass-subtle-hover)")}
-              onMouseLeave={(e) => (e.currentTarget.style.background = "transparent")}
-            >
-              <Square size={11} />
-            </button>
-            <button
-              type="button"
-              aria-label="Close"
-              onClick={handleClose}
-              style={winBtnStyle}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = "var(--caution-soft)";
-                e.currentTarget.style.color = "var(--caution)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = "transparent";
-                e.currentTarget.style.color = "var(--text-secondary)";
-              }}
-            >
-              <X size={13} />
-            </button>
-          </div>
         )}
       </div>
+
+      <div data-tauri-drag-region style={{ flex: 1 }} />
+
+      {/* Monochromatic trailing search capsule */}
+      <button
+        type="button"
+        onClick={onOpenSpotlight}
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: 7,
+          height: 32,
+          padding: "0 12px",
+          border: 0,
+          borderRadius: "var(--r-pill)",
+          background: "var(--fill)",
+          color: "var(--label-2)",
+          font: "inherit",
+          fontSize: "var(--t-footnote)",
+          cursor: "pointer",
+          transition: "background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out)",
+        }}
+        onMouseEnter={(e) => (e.currentTarget.style.background = "rgba(120,120,128,0.20)")}
+        onMouseLeave={(e) => (e.currentTarget.style.background = "var(--fill)")}
+        onMouseDown={(e) => (e.currentTarget.style.transform = "scale(0.97)")}
+        onMouseUp={(e) => (e.currentTarget.style.transform = "scale(1)")}
+      >
+        <Search size={13} />
+        <span>{spotlightLabel}</span>
+        <kbd
+          style={{
+            fontSize: 11,
+            padding: "1px 6px",
+            borderRadius: 6,
+            background: "var(--surface)",
+            color: "var(--label-2)",
+            fontFamily: "inherit",
+          }}
+        >
+          {isMac ? "⌘K" : "Ctrl K"}
+        </kbd>
+      </button>
+
+      {/* Related window controls grouped in a shared capsule */}
+      {!isMac && (
+        <div
+          style={{
+            display: "inline-flex",
+            padding: 2,
+            borderRadius: "var(--r-pill)",
+            background: "var(--fill-2)",
+          }}
+        >
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Minimize"
+            onClick={handleMinimize}
+          >
+            <Minus size={14} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Maximize"
+            onClick={handleMaximize}
+          >
+            <Square size={11} />
+          </button>
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Close"
+            onClick={handleClose}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "var(--caution-soft)";
+              e.currentTarget.style.color = "var(--sys-red)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "";
+              e.currentTarget.style.color = "";
+            }}
+          >
+            <X size={14} />
+          </button>
+        </div>
+      )}
     </header>
   );
 }
-
-const winBtnStyle: React.CSSProperties = {
-  width: 28,
-  height: 26,
-  border: "none",
-  borderRadius: 999,
-  background: "transparent",
-  color: "var(--text-secondary)",
-  display: "inline-flex",
-  alignItems: "center",
-  justifyContent: "center",
-  cursor: "pointer",
-  transition: "background 0.14s ease, color 0.14s ease",
-};

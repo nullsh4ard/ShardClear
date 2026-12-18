@@ -121,10 +121,11 @@ export function AppsView({
         </div>
       </div>
 
-      <div className="glass-panel" style={{ padding: 8, display: "flex", flexDirection: "column", gap: 4 }}>
+      <div className="glass-panel" style={{ padding: 6, display: "flex", flexDirection: "column" }}>
         {filtered.map((app) => (
           <div
             key={app.id}
+            className="list-row-sep"
             style={{
               display: "flex",
               alignItems: "center",

@@ -1,18 +1,19 @@
-# ShardClear v2.1 — NullShard
+# ShardClear v2.2 — NullShard
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Version](https://img.shields.io/badge/Version-2.1.0_Auto_Updater-0071E3.svg)](#)
+[![Version](https://img.shields.io/badge/Version-2.2.0_Regular_Liquid_Glass-0071E3.svg)](#)
 [![Built with Rust & Tauri v2](https://img.shields.io/badge/Built%20with-Rust%20%2B%20Tauri%20v2-1D1D1F.svg)](https://v2.tauri.app/)
 [![Platforms](https://img.shields.io/badge/Platforms-Windows%20%7C%20macOS%20(Intel%20%26%20Apple%20Silicon)%20%7C%20Linux-1D1D1F.svg)](#packaging--installers)
 
-**ShardClear** is an open-source, cross-platform intelligent disk cleaner and storage optimizer from the **NullShard** ecosystem, written in **Rust (Tauri v2)** with a **Full Apple Liquid Glass** interface (Light alabaster default + Obsidian dark mode, Slovak & English).
+**ShardClear** is an open-source, cross-platform intelligent disk cleaner and storage optimizer from the **NullShard** ecosystem, written in **Rust (Tauri v2)** with Apple's **Regular Liquid Glass** interface (Light alabaster default + Obsidian dark mode, Slovak & English).
 
 ---
 
-## What's New in v2.1.0
-- **Automatic GitHub Updater** — Checks `github.com/nullsh4ard/ShardClear/releases` automatically on startup and on demand, displays release notes in a Liquid Glass sheet, downloads the matching platform installer (`*-setup.exe` on Windows, `aarch64`/`x64` `.dmg` on macOS, `.AppImage`/`.deb`/`.rpm` on Linux) with live progress, and launches it directly for seamless upgrades.
+## What's New in v2.2.0
+- **Official Apple Regular Liquid Glass Architecture** — Implements Apple's two-layer model: close-to-opaque milky **Regular Liquid Glass** (`--glass: 0.78` tint, 135° bevel rim, specular sheen, optical SVG displacement rim refraction, scroll-edge dissolve, and Reduced Transparency/Motion fallbacks) strictly on functional chrome (floating sidebar, uniform toolbar, selection dock, sheets), paired with crisp opaque grouped `--surface` cards and `0.5px` inset hairlines in the content layer.
+- **v2.1.1 / v2.1.2 Highlights** — Automatic GitHub Updater with UAC `ShellExecuteW` elevation on Windows, and strict app/DLL exclusion rules in Duplicates & Large Files.
 
-## Highlights from v2.0.0 — Full Apple Liquid Glass Edition
+## Highlights from v2.0.0 — v2.1.0
 - **Floating Detached Liquid Glass UI** — Detached translucent glass sidebar, scrolling under floating title & Spotlight (`Ctrl+K` / `⌘K`) capsules, optical caustic studio backdrop, cursor-tracked specular glass highlights, and native macOS `hudWindow` vibrancy.
 - **Disk Lens (Visual Storage Map)** — Interactive proportional folder treemap + ranked drill-down explorer to find what consumes your drive space in seconds.
 - **Dev Artifacts Scanner** — Safely detects rebuildable developer build folders (`target` next to `Cargo.toml`, `node_modules` next to `package.json`, `.venv`, `.next`, `DerivedData`) with project inactivity tracking.

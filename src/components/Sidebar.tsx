@@ -59,14 +59,12 @@ export function Sidebar({
 
   return (
     <aside
-      className="glass-sidebar-floating"
+      className="sidebar glass glass-text"
+      data-refract="0.85"
+      data-refract-bezel="14"
+      data-refract-blur="14"
       style={{
-        width: 248,
-        flexShrink: 0,
-        display: "flex",
-        flexDirection: "column",
-        justifyContent: "space-between",
-        padding: isMac ? "42px 13px 14px" : "16px 13px 14px",
+        padding: isMac ? "42px 10px 12px" : "14px 10px 12px",
       }}
     >
       <div>
@@ -76,31 +74,29 @@ export function Sidebar({
           style={{
             display: "flex",
             alignItems: "center",
-            gap: 11,
-            padding: "4px 9px 16px",
+            gap: 10,
+            padding: "4px 10px 14px",
           }}
         >
           <div
             style={{
-              width: 36,
-              height: 36,
-              borderRadius: 11,
+              width: 34,
+              height: 34,
+              borderRadius: 10,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
-              background:
-                "linear-gradient(145deg, rgba(255,255,255,0.92), rgba(220,235,255,0.72))",
-              border: "1px solid rgba(15, 23, 42, 0.08)",
-              boxShadow: "0 6px 16px -4px rgba(0, 113, 227, 0.28)",
+              background: "var(--surface)",
+              boxShadow: "0 2px 8px rgba(0, 0, 0, 0.08)",
               flexShrink: 0,
             }}
           >
-            <svg width="21" height="21" viewBox="0 0 24 24" fill="none">
-              <path d="M12 2.5L4.5 12L12 21.5L11.4 12L12 2.5Z" fill="#0A5ECC" />
-              <path d="M12 2.5L19.5 12L12 21.5L11.4 12L12 2.5Z" fill="#399EFD" />
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+              <path d="M12 2.5L4.5 12L12 21.5L11.4 12L12 2.5Z" fill="#0071E3" />
+              <path d="M12 2.5L19.5 12L12 21.5L11.4 12L12 2.5Z" fill="#4DA3FF" />
               <path
                 d="M14.2 6.5L19.8 14L14 19.5L10.3 13.8L14.2 6.5Z"
-                fill="rgba(255,255,255,0.58)"
+                fill="rgba(255,255,255,0.62)"
                 stroke="rgba(255,255,255,0.92)"
                 strokeWidth="0.9"
               />
@@ -109,29 +105,32 @@ export function Sidebar({
           <div data-tauri-drag-region>
             <div
               style={{
-                fontSize: 15.5,
-                fontWeight: 720,
+                fontSize: 15,
+                fontWeight: 700,
                 letterSpacing: "-0.02em",
                 lineHeight: 1.15,
+                color: "var(--label)",
               }}
             >
               {t.appName}
             </div>
             <div
               style={{
-                fontSize: 11,
+                fontSize: 11.5,
                 fontWeight: 500,
-                color: "var(--text-tertiary)",
-                letterSpacing: "0.01em",
+                color: "var(--label-2)",
               }}
             >
-              {t.ecosystem} · 2.1
+              {t.ecosystem} · 2.2
             </div>
           </div>
         </div>
 
-        {/* Navigation Links */}
-        <nav style={{ display: "flex", flexDirection: "column", gap: 3 }}>
+        {/* Sentence-case Apple section header */}
+        <div className="section-title">Storage & Cleanup</div>
+
+        {/* Navigation Links (official .side-row pattern: tint icons, filled pill active) */}
+        <nav style={{ display: "flex", flexDirection: "column", gap: 2 }}>
           {navItems.map((item) => {
             const active = activeTab === item.id;
             const badgeBytes = badges[item.id];
@@ -139,48 +138,20 @@ export function Sidebar({
               <button
                 key={item.id}
                 type="button"
+                className="side-row"
+                aria-current={active ? "page" : undefined}
                 onClick={() => onSelectTab(item.id)}
-                style={{
-                  width: "100%",
-                  border: active ? "1px solid var(--border-glass)" : "1px solid transparent",
-                  borderRadius: 13,
-                  padding: "8.5px 10px",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: 8,
-                  cursor: "pointer",
-                  background: active ? "var(--glass-elevated)" : "transparent",
-                  color: active ? "var(--text-primary)" : "var(--text-secondary)",
-                  boxShadow: active
-                    ? "inset 0 1px 0 var(--specular-top), 0 6px 16px -8px rgba(15,23,42,0.18)"
-                    : "none",
-                  fontSize: 13.2,
-                  fontWeight: active ? 620 : 500,
-                  transition: "all 0.16s ease",
-                }}
               >
-                <span style={{ display: "flex", alignItems: "center", gap: 9.5 }}>
-                  <span
-                    style={{
-                      color: active ? "var(--accent)" : "var(--text-tertiary)",
-                      display: "flex",
-                    }}
-                  >
-                    {item.icon}
-                  </span>
-                  <span>{item.label}</span>
-                </span>
+                {item.icon}
+                <span style={{ flex: 1 }}>{item.label}</span>
                 {typeof badgeBytes === "number" && badgeBytes > 0 && (
                   <span
-                    className="tabular-nums"
+                    className="tnum"
                     style={{
-                      fontSize: 10.8,
-                      fontWeight: 620,
-                      padding: "2px 7px",
-                      borderRadius: 999,
-                      background: active ? "var(--accent-soft)" : "var(--glass-subtle)",
-                      color: active ? "var(--accent)" : "var(--text-secondary)",
+                      fontSize: 11.5,
+                      fontWeight: 600,
+                      color: active ? "inherit" : "var(--label-2)",
+                      opacity: active ? 0.9 : 1,
                     }}
                   >
                     {formatBytes(badgeBytes, 1)}
@@ -193,24 +164,24 @@ export function Sidebar({
       </div>
 
       {/* Bottom Controls */}
-      <div style={{ display: "flex", flexDirection: "column", gap: 9 }}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8, padding: "0 2px" }}>
         {updateInfo?.updateAvailable && (
           <button
             type="button"
             onClick={onOpenUpdateModal}
             style={{
               width: "100%",
-              border: "1px solid color-mix(in srgb, var(--accent) 32%, transparent)",
-              borderRadius: 14,
+              border: 0,
+              borderRadius: 12,
               padding: "8px 11px",
-              background: "var(--accent-soft)",
-              color: "var(--accent)",
+              background: "var(--tint)",
+              color: "var(--on-tint)",
               display: "flex",
               alignItems: "center",
               justifyContent: "space-between",
               gap: 8,
-              fontSize: 12.2,
-              fontWeight: 650,
+              fontSize: 12.5,
+              fontWeight: 600,
               cursor: "pointer",
             }}
           >
@@ -218,7 +189,7 @@ export function Sidebar({
               <ArrowUpCircle size={15} />
               <span>{t.updateAvailablePill}</span>
             </span>
-            <span className="tabular-nums">v{updateInfo.latestVersion}</span>
+            <span className="tnum">v{updateInfo.latestVersion}</span>
           </button>
         )}
 
@@ -226,7 +197,7 @@ export function Sidebar({
           <button
             type="button"
             className={`segmented-item ${themeMode === "light" ? "active" : ""}`}
-            style={{ flex: 1, justifyContent: "center" }}
+            style={{ flex: 1, justifyContent: "center", padding: "5px 6px" }}
             onClick={() => onThemeChange("light")}
             title={t.themeLight}
           >
@@ -236,7 +207,7 @@ export function Sidebar({
           <button
             type="button"
             className={`segmented-item ${themeMode === "dark" ? "active" : ""}`}
-            style={{ flex: 1, justifyContent: "center" }}
+            style={{ flex: 1, justifyContent: "center", padding: "5px 6px" }}
             onClick={() => onThemeChange("dark")}
             title={t.themeDark}
           >
@@ -246,7 +217,7 @@ export function Sidebar({
           <button
             type="button"
             className={`segmented-item ${themeMode === "auto" ? "active" : ""}`}
-            style={{ flex: 1, justifyContent: "center" }}
+            style={{ flex: 1, justifyContent: "center", padding: "5px 6px" }}
             onClick={() => onThemeChange("auto")}
             title={t.themeAuto}
           >
@@ -276,7 +247,7 @@ export function Sidebar({
           <button
             type="button"
             className="btn-glass"
-            style={{ flex: 1, padding: "6px 10px" }}
+            style={{ flex: 1, height: 30, padding: "0 10px" }}
             onClick={onOpenSettings}
           >
             <Settings size={14} />

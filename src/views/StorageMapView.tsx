@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronRight, File, Folder, FolderOpen, PieChart, RefreshCw } from "lucide-react";
-import { useSpecularHandlers } from "../hooks/useSpecular";
 import type { Dictionary } from "../i18n";
 import type { StorageNode } from "../types";
 import { formatBytes } from "../utils/format";
@@ -16,11 +15,11 @@ interface StorageMapViewProps {
 }
 
 const TILE_ACCENTS = [
-  "rgba(0, 113, 227, 0.22)",
-  "rgba(50, 215, 75, 0.20)",
-  "rgba(255, 159, 10, 0.20)",
-  "rgba(90, 200, 250, 0.22)",
-  "rgba(100, 116, 139, 0.20)",
+  "rgba(0, 113, 227, 0.13)",
+  "rgba(52, 199, 89, 0.14)",
+  "rgba(255, 149, 0, 0.14)",
+  "rgba(90, 200, 250, 0.16)",
+  "rgba(142, 142, 147, 0.14)",
 ];
 
 export function StorageMapView({
@@ -33,7 +32,6 @@ export function StorageMapView({
   t,
 }: StorageMapViewProps) {
   const [trail, setTrail] = useState<StorageNode[]>([]);
-  const specular = useSpecularHandlers();
 
   useEffect(() => {
     if (rootNode) {
@@ -44,9 +42,9 @@ export function StorageMapView({
   if (!rootNode) {
     return (
       <div className="glass-panel animate-in" style={{ padding: 44, textAlign: "center" }}>
-        <PieChart size={34} style={{ color: "var(--accent)", marginBottom: 12 }} />
+        <PieChart size={34} style={{ color: "var(--tint)", marginBottom: 12 }} />
         <h3 style={{ margin: "0 0 6px", fontSize: 17 }}>{t.diskLensTitle}</h3>
-        <p style={{ margin: "0 0 18px", fontSize: 13.5, color: "var(--text-secondary)" }}>
+        <p style={{ margin: "0 0 18px", fontSize: 13.5, color: "var(--label-2)" }}>
           {t.diskLensDesc}
         </p>
         <button type="button" className="btn-primary" onClick={onRescan} disabled={isScanning}>
@@ -82,7 +80,7 @@ export function StorageMapView({
             <button
               type="button"
               className="btn-glass"
-              style={{ padding: "5px 10px" }}
+              style={{ height: 30, padding: "0 10px" }}
               onClick={() => setTrail((prev) => prev.slice(0, -1))}
             >
               <ArrowLeft size={13} />
@@ -91,17 +89,17 @@ export function StorageMapView({
           )}
           {trail.map((node, idx) => (
             <span key={node.path + idx} style={{ display: "inline-flex", alignItems: "center", gap: 4 }}>
-              {idx > 0 && <ChevronRight size={13} style={{ color: "var(--text-tertiary)" }} />}
+              {idx > 0 && <ChevronRight size={13} style={{ color: "var(--label-3)" }} />}
               <button
                 type="button"
                 onClick={() => setTrail(trail.slice(0, idx + 1))}
                 style={{
-                  border: "none",
-                  background: idx === trail.length - 1 ? "var(--accent-soft)" : "transparent",
-                  color: idx === trail.length - 1 ? "var(--accent)" : "var(--text-secondary)",
-                  fontWeight: idx === trail.length - 1 ? 650 : 500,
+                  border: 0,
+                  background: idx === trail.length - 1 ? "var(--tint-soft)" : "transparent",
+                  color: idx === trail.length - 1 ? "var(--tint)" : "var(--label-2)",
+                  fontWeight: idx === trail.length - 1 ? 600 : 500,
                   fontSize: 12.5,
-                  padding: "4px 9px",
+                  padding: "4px 10px",
                   borderRadius: 999,
                   cursor: "pointer",
                 }}
@@ -113,7 +111,7 @@ export function StorageMapView({
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-          <span className="tabular-nums" style={{ fontSize: 13.5, fontWeight: 700 }}>
+          <span className="tnum" style={{ fontSize: 14, fontWeight: 700 }}>
             {formatBytes(current.sizeBytes, 1)}
           </span>
           <button type="button" className="btn-glass" onClick={onRescan} disabled={isScanning}>
@@ -123,7 +121,7 @@ export function StorageMapView({
         </div>
       </div>
 
-      {/* Proportional Liquid Glass Treemap Tiles */}
+      {/* Proportional Opaque Treemap Tiles */}
       <div
         className="glass-panel"
         style={{
@@ -142,46 +140,46 @@ export function StorageMapView({
             <button
               key={node.path + node.name + idx}
               type="button"
-              onPointerMove={specular.onPointerMove}
               onClick={() => {
                 if (drillable) setTrail((prev) => [...prev, node]);
                 else onReveal(node.path);
               }}
-              className="glass-specular"
               style={{
                 flex: `${share} 1 ${share > 22 ? "240px" : "155px"}`,
                 minHeight: 96,
-                borderRadius: 16,
-                border: "1px solid var(--border-glass)",
-                background: `linear-gradient(155deg, ${tint}, var(--glass-subtle))`,
-                boxShadow: "inset 0 1px 0 var(--specular-top)",
+                borderRadius: 14,
+                border: 0,
+                background: tint,
                 padding: 14,
                 textAlign: "left",
                 cursor: "pointer",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
-                color: "var(--text-primary)",
-                transition: "transform 0.16s ease, border-color 0.16s ease",
+                color: "var(--label)",
+                transition: "transform var(--dur-fast) var(--ease-out)",
               }}
+              onMouseDown={(e) => (e.currentTarget.style.transform = "scale(0.98)")}
+              onMouseUp={(e) => (e.currentTarget.style.transform = "scale(1)")}
+              onMouseLeave={(e) => (e.currentTarget.style.transform = "scale(1)")}
             >
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
-                <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13.2, fontWeight: 630, minWidth: 0 }}>
+                <span style={{ display: "flex", alignItems: "center", gap: 7, fontSize: 13.5, fontWeight: 600, minWidth: 0 }}>
                   {node.isDir ? <Folder size={15} /> : <File size={15} />}
                   <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                     {node.name}
                   </span>
                 </span>
-                <span className="tabular-nums" style={{ fontSize: 11, color: "var(--text-secondary)" }}>
+                <span className="tnum" style={{ fontSize: 11.5, color: "var(--label-2)" }}>
                   {((node.sizeBytes / total) * 100).toFixed(1)}%
                 </span>
               </div>
 
               <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", marginTop: 10 }}>
-                <span className="tabular-nums" style={{ fontSize: 18, fontWeight: 740 }}>
+                <span className="tnum" style={{ fontSize: 18, fontWeight: 700 }}>
                   {formatBytes(node.sizeBytes, 1)}
                 </span>
-                <span className="tabular-nums" style={{ fontSize: 11, color: "var(--text-tertiary)" }}>
+                <span className="tnum" style={{ fontSize: 11.5, color: "var(--label-2)" }}>
                   {node.fileCount.toLocaleString()} {t.diskLensItems}
                 </span>
               </div>
@@ -190,8 +188,8 @@ export function StorageMapView({
         })}
       </div>
 
-      {/* Detailed Ranked List */}
-      <div className="glass-panel" style={{ padding: 8, display: "flex", flexDirection: "column", gap: 4 }}>
+      {/* Inset Grouped Ranked List with 0.5px Hairlines */}
+      <div className="glass-panel" style={{ padding: 6, display: "flex", flexDirection: "column" }}>
         {children.map((node, idx) => {
           const sharePct = (node.sizeBytes / total) * 100;
           const isSynthetic = node.name.startsWith("Other (");
@@ -201,14 +199,15 @@ export function StorageMapView({
           return (
             <div
               key={node.path + node.name + idx}
+              className="list-row-sep"
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
                 gap: 12,
-                padding: "9px 12px",
+                padding: "10px 12px",
                 borderRadius: 12,
-                background: checked ? "var(--accent-soft)" : "transparent",
+                background: checked ? "var(--tint-soft)" : "transparent",
               }}
             >
               <div style={{ display: "flex", alignItems: "center", gap: 10, minWidth: 0, flex: 1 }}>
@@ -229,9 +228,9 @@ export function StorageMapView({
                     if (drillable) setTrail((prev) => [...prev, node]);
                   }}
                   style={{
-                    border: "none",
+                    border: 0,
                     background: "transparent",
-                    color: "var(--text-primary)",
+                    color: "var(--label)",
                     display: "flex",
                     alignItems: "center",
                     gap: 9,
@@ -242,7 +241,7 @@ export function StorageMapView({
                     padding: 0,
                   }}
                 >
-                  <span style={{ color: "var(--accent)", display: "flex", flexShrink: 0 }}>
+                  <span style={{ color: "var(--tint)", display: "flex", flexShrink: 0 }}>
                     {node.isDir ? <Folder size={16} /> : <File size={16} />}
                   </span>
                   <div style={{ minWidth: 0, flex: 1 }}>
@@ -252,7 +251,7 @@ export function StorageMapView({
                         height: 4,
                         maxWidth: 260,
                         borderRadius: 999,
-                        background: "var(--ring-track)",
+                        background: "var(--fill)",
                         overflow: "hidden",
                         marginTop: 4,
                       }}
@@ -261,7 +260,7 @@ export function StorageMapView({
                         style={{
                           height: "100%",
                           width: `${Math.min(100, Math.max(2, sharePct))}%`,
-                          background: "var(--accent)",
+                          background: "var(--tint)",
                         }}
                       />
                     </div>
@@ -273,22 +272,17 @@ export function StorageMapView({
                 {!isSynthetic && (
                   <button
                     type="button"
+                    className="icon-btn"
                     onClick={() => onReveal(node.path)}
                     title={t.revealInFolder}
-                    style={{
-                      border: "none",
-                      background: "transparent",
-                      color: "var(--text-tertiary)",
-                      cursor: "pointer",
-                    }}
                   >
                     <FolderOpen size={14} />
                   </button>
                 )}
-                <span className="tabular-nums" style={{ fontSize: 12, color: "var(--text-tertiary)", width: 46, textAlign: "right" }}>
+                <span className="tnum" style={{ fontSize: 12, color: "var(--label-3)", width: 46, textAlign: "right" }}>
                   {sharePct.toFixed(1)}%
                 </span>
-                <span className="tabular-nums" style={{ fontSize: 13.5, fontWeight: 700, minWidth: 74, textAlign: "right" }}>
+                <span className="tnum" style={{ fontSize: 13.5, fontWeight: 700, minWidth: 74, textAlign: "right" }}>
                   {formatBytes(node.sizeBytes, 1)}
                 </span>
               </div>

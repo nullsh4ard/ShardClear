@@ -61,11 +61,13 @@ export function UpdateModal({
       }}
     >
       <div
-        className="glass-modal animate-in"
+        className="glass glass-text glass-modal animate-in"
+        data-refract="0.8"
+        data-refract-blur="14"
         style={{
           width: "100%",
           maxWidth: 500,
-          padding: 26,
+          padding: 24,
           position: "relative",
         }}
         onClick={(e) => e.stopPropagation()}
@@ -237,8 +239,8 @@ export function UpdateModal({
                 maxHeight: 170,
                 padding: "12px 14px",
                 borderRadius: 14,
-                background: "var(--glass-subtle)",
-                border: "1px solid var(--border-glass)",
+                background: "var(--surface)",
+                boxShadow: "var(--card-shadow)",
                 fontSize: 12.8,
                 color: "var(--text-secondary)",
                 lineHeight: 1.55,
@@ -288,7 +290,7 @@ export function UpdateModal({
               {t.updateUpToDate}
             </h3>
             <p style={{ margin: "0 0 18px", fontSize: 13.5, color: "var(--text-secondary)" }}>
-              ShardClear v{info?.currentVersion || "2.1.2"}
+              ShardClear v{info?.currentVersion || "2.2.0"}
             </p>
             <div style={{ display: "flex", justifyContent: "space-between", gap: 10 }}>
               <button type="button" className="btn-glass" onClick={onOpenReleasePage}>

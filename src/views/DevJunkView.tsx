@@ -79,19 +79,20 @@ export function DevJunkView({
         </div>
       </div>
 
-      <div className="glass-panel" style={{ padding: 8, display: "flex", flexDirection: "column", gap: 4 }}>
+      <div className="glass-panel" style={{ padding: 6, display: "flex", flexDirection: "column" }}>
         {artifacts.map((art) => {
           const checked = selectedPaths.has(art.artifactPath);
           return (
             <div
               key={art.id}
+              className="list-row-sep"
               style={{
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "space-between",
                 gap: 12,
                 padding: "10px 12px",
-                borderRadius: 13,
+                borderRadius: 12,
                 background: checked ? "var(--accent-soft)" : "transparent",
               }}
             >

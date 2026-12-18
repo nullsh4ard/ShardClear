@@ -190,7 +190,7 @@ export function LargeFilesView({
           </p>
         </div>
       ) : (
-        <div className="glass-panel" style={{ padding: 8, display: "flex", flexDirection: "column", gap: 4 }}>
+        <div className="glass-panel" style={{ padding: 6, display: "flex", flexDirection: "column" }}>
           {filtered.map((item) => {
             const checked = selectedPaths.has(item.path);
             const reason = t.reasons[item.smartReasonKey] ?? item.smartReasonDetail;
@@ -204,15 +204,15 @@ export function LargeFilesView({
             return (
               <div
                 key={item.path}
+                className="list-row-sep"
                 style={{
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "space-between",
                   gap: 12,
                   padding: "10px 12px",
-                  borderRadius: 13,
+                  borderRadius: 12,
                   background: checked ? "var(--accent-soft)" : "transparent",
-                  transition: "background 0.14s ease",
                 }}
               >
                 <div style={{ display: "flex", alignItems: "center", gap: 11, minWidth: 0, flex: 1 }}>

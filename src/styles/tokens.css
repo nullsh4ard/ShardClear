@@ -1,0 +1,367 @@
+/* ============================================================================
+   Apple Liquid Glass — Official Token Layer & Regular Material Primitives
+   Adapted from apple-liquid-glass skill (iOS 26 / macOS 26-27 HIG)
+   Regular Liquid Glass: milky, close-to-opaque chrome + optical rim + sheen
+   ========================================================================== */
+
+:root {
+  /* --- Grouped backgrounds: grey page, opaque white cards --- */
+  --ground: #F2F2F7;
+  --ground-2: #E9E9EF;
+  --surface: #FFFFFF;
+  --surface-2: #F6F6F8;
+
+  /* --- Apple label hierarchy --- */
+  --label: #1D1D1F;
+  --label-2: #6E6E73;
+  --label-3: #8E8E93;
+  --label-4: #B0B0B6;
+
+  /* --- Hairlines and control fills --- */
+  --separator: rgba(60, 60, 67, 0.13);
+  --fill: rgba(120, 120, 128, 0.12);
+  --fill-2: rgba(120, 120, 128, 0.08);
+
+  /* --- Brand tint (>= 4.5:1 contrast with white on-tint) --- */
+  --tint: #0071E3;
+  --tint-hover: #0062C8;
+  --tint-soft: rgba(0, 113, 227, 0.12);
+  --on-tint: #FFFFFF;
+
+  /* --- System categorical colours --- */
+  --sys-red: #D92D20;
+  --sys-orange: #C26A05;
+  --sys-yellow: #CC9A06;
+  --sys-green: #188C4E;
+  --sys-teal: #008B99;
+  --sys-blue: #0071E3;
+  --sys-indigo: #5248D8;
+
+  /* --- Regular Liquid Glass (Light): close to opaque, milky, never see-through --- */
+  --glass: rgba(252, 252, 254, 0.78);
+  --glass-thick: rgba(252, 252, 254, 0.94);
+  --glass-rim: rgba(255, 255, 255, 0.88);
+  --glass-rim-2: rgba(255, 255, 255, 0.38);
+  --glass-edge: rgba(0, 0, 0, 0.06);
+  --glass-shadow: 0 8px 26px rgba(0, 0, 0, 0.10), 0 1px 3px rgba(0, 0, 0, 0.06);
+  --glass-blur: saturate(180%) blur(28px);
+  --glass-sheen: 0.30;
+  --rim-1: rgba(255, 255, 255, 0.92);
+  --rim-2: rgba(255, 255, 255, 0.18);
+  --rim-3: rgba(255, 255, 255, 0.58);
+  --glass-refract: rgba(252, 252, 254, 0.62);
+
+  /* --- Content-layer elevation: real shadows, never glass --- */
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.05), 0 6px 20px rgba(0, 0, 0, 0.045);
+  --card-shadow-h: 0 2px 4px rgba(0, 0, 0, 0.06), 0 14px 34px rgba(0, 0, 0, 0.085);
+
+  /* --- Concentric corner radii --- */
+  --r-panel: 22px;
+  --r-card: 18px;
+  --r-row: 12px;
+  --r-ctrl: 10px;
+  --r-pill: 999px;
+
+  /* --- Typography --- */
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
+
+  --t-title-1: 28px; --lh-title-1: 34px;
+  --t-title-2: 22px; --lh-title-2: 28px;
+  --t-title-3: 20px; --lh-title-3: 25px;
+  --t-headline: 17px; --lh-headline: 22px;
+  --t-body: 15px; --lh-body: 21px;
+  --t-subhead: 14px; --lh-subhead: 20px;
+  --t-footnote: 13px; --lh-footnote: 18px;
+  --t-caption-1: 12px; --lh-caption-1: 16px;
+  --t-caption-2: 11px; --lh-caption-2: 14px;
+
+  --tr-title: -0.022em;
+  --tr-body: -0.012em;
+  --tr-caption: 0em;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-fast: 120ms;
+  --dur-normal: 200ms;
+  --dur-slow: 320ms;
+
+  --toolbar-h: 52px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]):not(.light) {
+    --ground: #131316;
+    --ground-2: #0B0B0D;
+    --surface: #1D1D20;
+    --surface-2: #26262A;
+
+    --label: #F5F5F7;
+    --label-2: #9B9BA1;
+    --label-3: #79797F;
+    --label-4: #5A5A60;
+
+    --separator: rgba(255, 255, 255, 0.11);
+    --fill: rgba(120, 120, 128, 0.24);
+    --fill-2: rgba(120, 120, 128, 0.16);
+
+    --tint: #4DA3FF;
+    --tint-hover: #7CBBFF;
+    --tint-soft: rgba(77, 163, 255, 0.16);
+    --on-tint: #06213F;
+
+    --sys-red: #FF453A;
+    --sys-orange: #FF9F0A;
+    --sys-yellow: #FFD60A;
+    --sys-green: #32D74B;
+    --sys-teal: #5AC8FA;
+    --sys-blue: #4DA3FF;
+    --sys-indigo: #6D7CFF;
+
+    --glass: rgba(38, 38, 43, 0.78);
+    --glass-thick: rgba(32, 32, 36, 0.94);
+    --glass-rim: rgba(255, 255, 255, 0.22);
+    --glass-rim-2: rgba(255, 255, 255, 0.08);
+    --glass-edge: rgba(0, 0, 0, 0.5);
+    --glass-shadow: 0 10px 34px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.4);
+    --glass-sheen: 0.15;
+    --rim-1: rgba(255, 255, 255, 0.42);
+    --rim-2: rgba(255, 255, 255, 0.06);
+    --rim-3: rgba(255, 255, 255, 0.20);
+    --glass-refract: rgba(34, 34, 39, 0.66);
+
+    --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.3);
+    --card-shadow-h: 0 2px 4px rgba(0, 0, 0, 0.45), 0 14px 34px rgba(0, 0, 0, 0.4);
+    color-scheme: dark;
+  }
+}
+
+:root[data-theme="dark"],
+:root.dark {
+  --ground: #131316;
+  --ground-2: #0B0B0D;
+  --surface: #1D1D20;
+  --surface-2: #26262A;
+  --label: #F5F5F7;
+  --label-2: #9B9BA1;
+  --label-3: #79797F;
+  --label-4: #5A5A60;
+  --separator: rgba(255, 255, 255, 0.11);
+  --fill: rgba(120, 120, 128, 0.24);
+  --fill-2: rgba(120, 120, 128, 0.16);
+  --tint: #4DA3FF;
+  --tint-hover: #7CBBFF;
+  --tint-soft: rgba(77, 163, 255, 0.16);
+  --on-tint: #06213F;
+  --sys-red: #FF453A;
+  --sys-orange: #FF9F0A;
+  --sys-yellow: #FFD60A;
+  --sys-green: #32D74B;
+  --sys-teal: #5AC8FA;
+  --sys-blue: #4DA3FF;
+  --sys-indigo: #6D7CFF;
+  --glass: rgba(38, 38, 43, 0.78);
+  --glass-thick: rgba(32, 32, 36, 0.94);
+  --glass-rim: rgba(255, 255, 255, 0.22);
+  --glass-rim-2: rgba(255, 255, 255, 0.08);
+  --glass-edge: rgba(0, 0, 0, 0.5);
+  --glass-shadow: 0 10px 34px rgba(0, 0, 0, 0.55), 0 1px 3px rgba(0, 0, 0, 0.4);
+  --glass-sheen: 0.15;
+  --rim-1: rgba(255, 255, 255, 0.42);
+  --rim-2: rgba(255, 255, 255, 0.06);
+  --rim-3: rgba(255, 255, 255, 0.20);
+  --glass-refract: rgba(34, 34, 39, 0.66);
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 6px 20px rgba(0, 0, 0, 0.3);
+  --card-shadow-h: 0 2px 4px rgba(0, 0, 0, 0.45), 0 14px 34px rgba(0, 0, 0, 0.4);
+  color-scheme: dark;
+}
+
+/* ============================================================================
+   Regular Liquid Glass — Functional Chrome Layer ONLY
+   ========================================================================== */
+
+.glass {
+  position: relative;
+  isolation: isolate;
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow:
+    inset 0 0.5px 0 var(--glass-rim),
+    inset 0 0 0 0.5px var(--glass-rim-2),
+    var(--glass-shadow);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--glass-thick);
+  }
+}
+
+.glass::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, var(--glass-sheen)) 0%,
+    rgba(255, 255, 255, calc(var(--glass-sheen) * 0.2)) 34%,
+    transparent 62%
+  );
+}
+
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--rim-1) 0%, var(--rim-2) 45%, var(--rim-3) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+
+/* Regular text-carrying chrome keeps full Regular tint while rim refracts */
+.glass.is-refracting {
+  background-color: var(--glass-refract);
+}
+.glass.glass-text.is-refracting {
+  background-color: var(--glass);
+}
+
+/* Scroll edge dissolve beneath floating toolbar */
+.scroll-edge {
+  position: sticky;
+  top: calc(var(--toolbar-h) + 8px);
+  z-index: 22;
+  height: 22px;
+  margin-bottom: -22px;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+  mask-image: linear-gradient(to bottom, #000, transparent);
+}
+
+/* Toolbar & Controls */
+.toolbar {
+  position: sticky;
+  top: 8px;
+  z-index: 26;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--toolbar-h);
+  padding: 0 10px 0 14px;
+  border-radius: var(--r-pill);
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--label-2);
+  cursor: pointer;
+  transition: background var(--dur-normal) var(--ease-out),
+    color var(--dur-normal) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+.icon-btn:hover {
+  background: var(--fill);
+  color: var(--label);
+}
+.icon-btn:active {
+  transform: scale(0.92);
+}
+
+/* Sidebar row */
+.side-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7.5px 10px;
+  border-radius: 10px;
+  border: 0;
+  background: none;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: var(--t-subhead);
+  color: var(--label);
+  cursor: pointer;
+  transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.side-row:hover {
+  background: var(--fill-2);
+}
+.side-row:active {
+  transform: scale(0.98);
+}
+.side-row[aria-current="page"] {
+  background: var(--tint);
+  color: var(--on-tint);
+  font-weight: 600;
+}
+.side-row svg {
+  color: var(--tint);
+  flex: none;
+}
+.side-row[aria-current="page"] svg {
+  color: currentColor;
+}
+
+.section-title {
+  padding: 0 10px 6px;
+  font-size: var(--t-footnote);
+  font-weight: 600;
+  color: var(--label-2);
+  letter-spacing: 0;
+}
+
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ============================================================================
+   Accessibility Fallbacks
+   ========================================================================== */
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--glass-thick);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass::after {
+    display: none;
+  }
+  .scroll-edge {
+    display: none;
+  }
+  .glass.is-refracting {
+    background: var(--glass-thick);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

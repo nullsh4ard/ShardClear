@@ -147,7 +147,7 @@ export const translations: Record<Language, Dictionary> = {
   sk: {
     appName: "ShardClear",
     ecosystem: "by NullShard",
-    versionBadge: "v2.1 Liquid Glass",
+    versionBadge: "v2.2 Regular Liquid Glass",
     navOverview: "Smart Scan",
     navJunk: "Systém & Cache",
     navLargeFiles: "Veľké súbory",
@@ -248,7 +248,7 @@ export const translations: Record<Language, Dictionary> = {
     addExclusion: "Pridať priečinok…",
     aboutSection: "O aplikácii",
     aboutText:
-      "ShardClear 2.1.2 — natívna multiplatformová aplikácia v Ruste z ekosystému NullShard s dizajnom Apple Liquid Glass a automatickými aktualizáciami z GitHubu.",
+      "ShardClear 2.2.0 — natívna multiplatformová aplikácia v Ruste z ekosystému NullShard s oficiálnym Apple Regular Liquid Glass dizajnom a automatickými aktualizáciami z GitHubu.",
     profileConservative: "Konzervatívny",
     profileBalanced: "Vyvážený",
     profileDeep: "Hĺbkový",
@@ -306,7 +306,7 @@ export const translations: Record<Language, Dictionary> = {
   en: {
     appName: "ShardClear",
     ecosystem: "by NullShard",
-    versionBadge: "v2.1 Liquid Glass",
+    versionBadge: "v2.2 Regular Liquid Glass",
     navOverview: "Smart Scan",
     navJunk: "System & Cache",
     navLargeFiles: "Large Files",
@@ -407,7 +407,7 @@ export const translations: Record<Language, Dictionary> = {
     addExclusion: "Add Folder…",
     aboutSection: "About",
     aboutText:
-      "ShardClear 2.1.2 — native cross-platform Rust storage optimizer from the NullShard ecosystem with Apple Liquid Glass design and automatic GitHub updates.",
+      "ShardClear 2.2.0 — native cross-platform Rust storage optimizer from the NullShard ecosystem with Apple Regular Liquid Glass design and automatic GitHub updates.",
     profileConservative: "Conservative",
     profileBalanced: "Balanced",
     profileDeep: "Deep",

@@ -38,6 +38,10 @@ import { SettingsModal } from "./components/SettingsModal";
 import { Sidebar } from "./components/Sidebar";
 import { Titlebar } from "./components/Titlebar";
 import { UpdateModal } from "./components/UpdateModal";
+import {
+  initLiquidGlassRefraction,
+  refreshLiquidGlassRefraction,
+} from "./utils/refraction";
 import { translations, type Language, type ThemeMode } from "./i18n";
 import type {
   CleanReport,
@@ -90,7 +94,7 @@ export function App() {
     lifetimeFreedBytes: 0,
     autoCheckUpdates: true,
   });
-  const [appVersion, setAppVersion] = useState<string>("2.1.2");
+  const [appVersion, setAppVersion] = useState<string>("2.2.0");
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const [checkingUpdates, setCheckingUpdates] = useState(false);
@@ -191,7 +195,14 @@ export function App() {
     getSystemInfo().then(setSystemInfo);
     getExclusions().then(setExclusionsState);
     getAppVersion().then(setAppVersion);
+    initLiquidGlassRefraction();
   }, [refreshSystemSnapshot]);
+
+  const hasDock = selectedPaths.size > 0;
+  useEffect(() => {
+    const id = requestAnimationFrame(() => refreshLiquidGlassRefraction());
+    return () => cancelAnimationFrame(id);
+  }, [activeTab, hasDock, cleanModalOpen, settingsOpen, updateModalOpen, spotlightOpen]);
 
   // Background GitHub update check on startup
   useEffect(() => {
@@ -605,17 +616,7 @@ export function App() {
         isMac={isMac}
       />
 
-      <div
-        style={{
-          position: "relative",
-          zIndex: 2,
-          flex: 1,
-          minWidth: 0,
-          display: "flex",
-          flexDirection: "column",
-          height: "100%",
-        }}
-      >
+      <div className="content-pane">
         <Titlebar
           activeTarget={selectedTarget}
           sectionTitle={navTitleMap[activeTab]}
@@ -623,12 +624,11 @@ export function App() {
           onOpenSpotlight={() => setSpotlightOpen(true)}
           isMac={isMac}
         />
+        <div className="scroll-edge" />
 
         <main
-          className="scroll-area"
           style={{
-            flex: 1,
-            padding: "68px 22px 108px",
+            padding: "76px 24px 108px",
           }}
         >
           {activeTab !== "apps" && (

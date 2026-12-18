@@ -191,7 +191,9 @@ export function CommandPalette({
       onClick={onClose}
     >
       <div
-        className="glass-modal animate-in"
+        className="glass glass-text glass-modal animate-in"
+        data-refract="0.8"
+        data-refract-blur="14"
         style={{
           width: "100%",
           maxWidth: 560,

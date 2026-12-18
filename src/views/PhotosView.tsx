@@ -458,7 +458,9 @@ function LightboxModal({
       onClick={onClose}
     >
       <div
-        className="glass-modal animate-in"
+        className="glass glass-text glass-modal animate-in"
+        data-refract="0.8"
+        data-refract-blur="14"
         style={{
           padding: 22,
           maxWidth: reference ? 860 : 660,

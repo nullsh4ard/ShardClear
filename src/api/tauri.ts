@@ -351,15 +351,15 @@ export async function onScanProgress(
 }
 
 export async function getAppVersion(): Promise<string> {
-  if (!isTauri()) return "2.1.2";
+  if (!isTauri()) return "2.2.0";
   return invoke<string>("get_app_version");
 }
 
 export async function checkForUpdates(): Promise<UpdateCheckResult> {
   if (!isTauri()) {
     return {
-      currentVersion: "2.1.2",
-      latestVersion: "2.1.2",
+      currentVersion: "2.2.0",
+      latestVersion: "2.2.0",
       updateAvailable: false,
       releaseName: "ShardClear v2.1.0",
       releaseNotes: "Automatic GitHub Updater & Liquid Glass refinements.",

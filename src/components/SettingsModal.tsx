@@ -61,12 +61,14 @@ export function SettingsModal({
       onClick={onClose}
     >
       <div
-        className="glass-modal animate-in scroll-area"
+        className="glass glass-text glass-modal animate-in scroll-area"
+        data-refract="0.8"
+        data-refract-blur="14"
         style={{
           width: "100%",
           maxWidth: 540,
           maxHeight: "86vh",
-          padding: 26,
+          padding: 24,
           position: "relative",
         }}
         onClick={(e) => e.stopPropagation()}
@@ -319,8 +321,8 @@ export function SettingsModal({
 const sectionBox: React.CSSProperties = {
   padding: 15,
   borderRadius: 16,
-  background: "var(--glass-subtle)",
-  border: "1px solid var(--border-glass)",
+  background: "var(--surface)",
+  boxShadow: "var(--card-shadow)",
 };
 
 const sectionTitle: React.CSSProperties = {

@@ -47,11 +47,13 @@ export function CleanModal({
       }}
     >
       <div
-        className="glass-modal animate-in"
+        className="glass glass-text glass-modal animate-in"
+        data-refract="0.8"
+        data-refract-blur="14"
         style={{
           width: "100%",
           maxWidth: 460,
-          padding: 26,
+          padding: 24,
           position: "relative",
         }}
       >
@@ -160,8 +162,8 @@ export function CleanModal({
                 style={{
                   padding: 14,
                   borderRadius: 14,
-                  background: "var(--glass-subtle)",
-                  border: "1px solid var(--border-glass)",
+                  background: "var(--surface)",
+                  boxShadow: "var(--card-shadow)",
                 }}
               >
                 <div style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>
@@ -178,8 +180,8 @@ export function CleanModal({
                 style={{
                   padding: 14,
                   borderRadius: 14,
-                  background: "var(--glass-subtle)",
-                  border: "1px solid var(--border-glass)",
+                  background: "var(--surface)",
+                  boxShadow: "var(--card-shadow)",
                 }}
               >
                 <div style={{ fontSize: 11.5, color: "var(--text-secondary)" }}>
