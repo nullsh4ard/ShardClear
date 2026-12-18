@@ -1,6 +1,6 @@
 [package]
 name = "shardclear"
-version = "2.1.1"
+version = "2.1.2"
 description = "ShardClear by NullShard — Intelligent Disk Cleaner & Storage Optimizer"
 authors = ["NullShard"]
 edition = "2021"

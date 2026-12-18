@@ -90,7 +90,7 @@ export function App() {
     lifetimeFreedBytes: 0,
     autoCheckUpdates: true,
   });
-  const [appVersion, setAppVersion] = useState<string>("2.1.1");
+  const [appVersion, setAppVersion] = useState<string>("2.1.2");
   const [updateInfo, setUpdateInfo] = useState<UpdateCheckResult | null>(null);
   const [updateModalOpen, setUpdateModalOpen] = useState(false);
   const [checkingUpdates, setCheckingUpdates] = useState(false);

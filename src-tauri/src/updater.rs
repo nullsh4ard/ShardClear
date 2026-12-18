@@ -194,6 +194,47 @@ pub async fn check_for_updates() -> Result<UpdateCheckResult, String> {
     })
 }
 
+#[cfg(any(windows, test))]
+fn to_wide_null(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain(std::iter::once(0)).collect()
+}
+
+#[cfg(windows)]
+fn launch_windows_installer(path: &Path) -> Result<(), String> {
+    use std::ffi::c_void;
+
+    #[link(name = "shell32")]
+    extern "system" {
+        fn ShellExecuteW(
+            hwnd: *mut c_void,
+            lp_operation: *const u16,
+            lp_file: *const u16,
+            lp_parameters: *const u16,
+            lp_directory: *const u16,
+            n_show_cmd: i32,
+        ) -> isize;
+    }
+
+    let op = to_wide_null("open");
+    let file = to_wide_null(&path.to_string_lossy());
+    let res = unsafe {
+        ShellExecuteW(
+            std::ptr::null_mut(),
+            op.as_ptr(),
+            file.as_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            1, // SW_SHOWNORMAL
+        )
+    };
+
+    if res > 32 {
+        Ok(())
+    } else {
+        Err(format!("Failed to launch elevated installer (ShellExecuteW code {res})"))
+    }
+}
+
 pub async fn download_and_install_update(
     download_url: String,
     asset_name: String,
@@ -268,9 +309,7 @@ pub async fn download_and_install_update(
     if launch_and_exit {
         #[cfg(windows)]
         {
-            Command::new(&dest_path)
-                .spawn()
-                .map_err(|e| format!("Failed to launch installer: {e}"))?;
+            launch_windows_installer(&dest_path)?;
             tokio::time::sleep(Duration::from_millis(350)).await;
             app.exit(0);
         }
@@ -400,5 +439,12 @@ mod tests {
         ));
         assert!(!is_trusted_release_url("https://evil.example.com/payload.exe"));
         assert!(!is_trusted_release_url("http://github.com/nullsh4ard/ShardClear/foo.exe"));
+    }
+
+    #[test]
+    fn encodes_utf16_nul_terminated_paths() {
+        let wide = to_wide_null("C:\\Temp\\Setup.exe");
+        assert_eq!(wide.last().copied(), Some(0));
+        assert_eq!(wide.len(), "C:\\Temp\\Setup.exe".encode_utf16().count() + 1);
     }
 }

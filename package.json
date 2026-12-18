@@ -1,6 +1,6 @@
 {
   "name": "shardclear",
-  "version": "2.1.1",
+  "version": "2.1.2",
   "private": true,
   "type": "module",
   "description": "ShardClear by NullShard — Intelligent Disk Cleaner & Storage Optimizer",
